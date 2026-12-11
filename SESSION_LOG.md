@@ -309,3 +309,9 @@ CC BY 4.0, og ny ekstern tjeneste med betaling.
 **Anbefalt rekkefølge:** flymodus → myk kant / bygg videre → full strømming (eventuelt fra skyen) bare hvis det
 viser seg verdt det.
 - Runde 13 committet og pushet 10.10 under opprydding av økter på Mac-en (bare logg, ingen kode).
+
+## 2026-12-11 – Større berøringsknapper på iPad
+- Magnus testet på iPad: knappene var vanskelige å treffe. De var låst til maks 78/94 px (laget for telefon).
+- Ny regel for nettbrett (skjerm minst 700×600): styring/brems 100–130 px, gass 116–150 px, 20 px luft mellom
+  knappene og fra kanten, R-knappen 64 px. «← Tegn» og dashbordet (stående) flyttes opp tilsvarende. Telefon uendret.
+- Ikke testet på ekte iPad før push; Magnus sjekker på brettet.

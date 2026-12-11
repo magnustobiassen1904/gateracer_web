@@ -149,6 +149,15 @@
   body.mobile #dash { bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(58px, min(23vw, 23vh), 94px) + 12px); }
   body.mobile #btnBackM { left: max(12px, env(safe-area-inset-left)) !important; bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(58px, min(23vw, 23vh), 94px) + 14px) !important; }
   @media (min-aspect-ratio: 3/2) { body.mobile #dash { bottom: max(10px, env(safe-area-inset-bottom)); } }   /* liggende: plass til dashbordet mellom knappene */
+  /* nettbrett (iPad o.l.): større knapper og mer luft mellom dem, så de er lette å treffe */
+  @media (min-width: 700px) and (min-height: 600px) {
+    #touch { --s: clamp(100px, 15vh, 130px); --sg: clamp(116px, 18vh, 150px); --pad-b: max(20px, env(safe-area-inset-bottom));
+      padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    .tgrp { gap: 20px; }
+    #tReset { width: 64px; height: 64px; font-size: 22px; right: max(20px, env(safe-area-inset-right)); }
+    body.mobile #btnBackM { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 14px) !important; }
+    @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 12px); } }
+  }
   @media (max-aspect-ratio: 1/1) {   /* stående telefon: smalere dashbord og mindre bokser øverst så ingenting overlapper */
     body.mobile #revs { gap: 2px; } body.mobile #revs i { width: 7px; height: 6px; }
     body.mobile #dashbox { gap: 8px; padding: 4px 12px 6px; } body.mobile #gear { font-size: 30px; width: 26px; } body.mobile #spd { font-size: 28px; }
