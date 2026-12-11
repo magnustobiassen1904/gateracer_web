@@ -315,3 +315,7 @@ viser seg verdt det.
 - Ny regel for nettbrett (skjerm minst 700×600): styring/brems 100–130 px, gass 116–150 px, 20 px luft mellom
   knappene og fra kanten, R-knappen 64 px. «← Tegn» og dashbordet (stående) flyttes opp tilsvarende. Telefon uendret.
 - Ikke testet på ekte iPad før push; Magnus sjekker på brettet.
+- Delt knappeoppsett: ny ⇄-knapp (over R, høyre side) bytter mellom «samlet» (◀ ▶ venstre, ▼ ▲ høyre) og «delt»
+  (◀ ▼ venstre, ▲ ▶ høyre, styring ytterst). Valget huskes på enheten (localStorage). Testlenke: `?split=1`.
+  Skjermbilder i 1180×740 (iPad liggende) tatt med Edge headless og sendt Magnus. Ulempe ved delt oppsett:
+  sving til høyre + gass må tas med samme tommel.

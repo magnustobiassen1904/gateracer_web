@@ -142,6 +142,7 @@
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #tGas { width: var(--sg); height: var(--sg); font-size: calc(var(--sg) * 0.36); border-color: #3ad66a; }
   #tReset { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 14px); width: 44px; height: 44px; font-size: 15px; pointer-events: auto; }
+  #tLayout { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 68px); width: 44px; height: 44px; font-size: 17px; pointer-events: auto; }
   .tb.down { background: #e0333a; } #tGas.down { background: #2fa34a; }
   #credit { position: fixed; right: 10px; bottom: 4px; font-size: 11px; color: #6c7290; z-index: 5; pointer-events: none; }
   body.mobile #keys { display: none; } body.mobile #stats { display: none; }
@@ -155,6 +156,7 @@
       padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
     .tgrp { gap: 20px; }
     #tReset { width: 64px; height: 64px; font-size: 22px; right: max(20px, env(safe-area-inset-right)); }
+    #tLayout { width: 64px; height: 64px; font-size: 24px; right: max(20px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 92px); }
     body.mobile #btnBackM { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 14px) !important; }
     @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 12px); } }
   }
@@ -291,6 +293,7 @@
     <div class="tgrp"><button class="tb" id="tLeft">◀</button><button class="tb" id="tRight">▶</button></div>
     <div class="tgrp"><button class="tb" id="tBrake">▼</button><button class="tb" id="tGas">▲</button></div>
     <button class="tb" id="tReset" title="Ny start">R</button>
+    <button class="tb" id="tLayout" title="Bytt knappeoppsett">⇄</button>
   </div>
 </div>
 <div id="credit">Kart © OpenStreetMap-bidragsytere (ODbL) · Høydedata © Kartverket (CC BY 4.0)</div>

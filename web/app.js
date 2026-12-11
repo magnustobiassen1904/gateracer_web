@@ -998,6 +998,17 @@ $('tReset').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerTyp
 // slipp alle kjøretaster hvis appen mister fokus (telefonen låses, varsel dukker opp), så gassen ikke henger
 const releaseAll = () => { for (const k of ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' ']) keys[k] = false; document.querySelectorAll('.tb.down').forEach(b => b.classList.remove('down')); };
 window.addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+// Knappeoppsett: «samlet» (◀ ▶ til venstre, ▼ ▲ til høyre) eller «delt» (◀ ▼ til venstre, ▲ ▶ til høyre, styring ytterst).
+const applyTouchLayout = split => {
+  const [gL, gR] = document.querySelectorAll('#touch .tgrp');
+  if (split) { gL.append($('tLeft'), $('tBrake')); gR.append($('tGas'), $('tRight')); }
+  else { gL.append($('tLeft'), $('tRight')); gR.append($('tBrake'), $('tGas')); }
+};
+let touchSplit = qs.has('split') ? qs.get('split') === '1' : store.get('touchSplit', false);
+applyTouchLayout(touchSplit);
+const toggleLayout = e => { e.preventDefault(); releaseAll(); touchSplit = !touchSplit; store.set('touchSplit', touchSplit); applyTouchLayout(touchSplit); };
+$('tLayout').addEventListener('touchstart', toggleLayout, { passive: false });
+$('tLayout').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerType === 'touch') return; toggleLayout(e); });
 if (MOBILE) { $('touch').style.display = 'flex'; document.body.classList.add('mobile'); }
 
 // ------------------------------------------------------------------ startlys
