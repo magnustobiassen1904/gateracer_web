@@ -329,3 +329,8 @@ viser seg verdt det.
   (devicemotion), regner om etter skjermretning, full sving ved 28°, 2° dødsone. Midten settes der brettet holdes når
   Gyro velges, og kan nullstilles. iOS spør om tilgang til bevegelsessensor (ved valg, og ved første trykk etter
   omlasting). ◀ ▶ skjules når gyro er aktiv. Ikke testet på ekte enhet: retning og følsomhet må sjekkes på iPaden.
+- Fem nye biler i garasjen, hver med egen 3D-modell, farge, navneskilt bak og kjøreegenskaper:
+  Per Olve Spesial (50-tallsbil, mint/krem, middels), Svein Ivar Turbo (svart muskelbil, best akselerasjon),
+  Sander Racer (lime kilebil, høyest toppfart), Quick-Odne (gul gokart, best veigrep, lav toppfart),
+  Iver-gigante (lilla monstertruck, treg men nesten ingen straff utenfor asfalt). Testlenke: `?demo=1&veh=sander`.
+  Oversiktsbilde sendt Magnus.

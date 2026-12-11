@@ -347,6 +347,12 @@ const VEHICLES = [
   { id: 'gt',    name: 'Rask bil',     kind: 'gt',    top: 280, acc: 98,  grip: 50, brake: 32, mass: 100, wb: 2.7, fall: 24, off: 1.7, lean: 0 },
   { id: 'truck', name: 'Tung bil',     kind: 'truck', top: 130, acc: 59,  grip: 34, brake: 15, mass: 230, wb: 4.2, fall: 15, off: 1.0, lean: 0, camH: 1.7 },
   { id: 'moto',  name: 'Motorsykkel',  kind: 'moto',  top: 300, acc: 113, grip: 68, brake: 34, mass: 45,  wb: 1.5, fall: 26, off: 2.0, lean: 0.85 },
+  // gjengens egne biler (desember 2026): hver har egen form, farge og kjøreegenskaper
+  { id: 'perolve',   name: 'Per Olve Spesial',  kind: 'perolve',   top: 210, acc: 80,  grip: 56, brake: 28, mass: 110, wb: 2.6, fall: 22, off: 1.4, lean: 0 },
+  { id: 'sveinivar', name: 'Svein Ivar Turbo',  kind: 'sveinivar', top: 290, acc: 140, grip: 44, brake: 30, mass: 125, wb: 2.9, fall: 20, off: 1.8, lean: 0 },
+  { id: 'sander',    name: 'Sander Racer',      kind: 'sander',    top: 345, acc: 118, grip: 58, brake: 48, mass: 85,  wb: 2.8, fall: 32, off: 2.4, lean: 0 },
+  { id: 'odne',      name: 'Quick-Odne',        kind: 'odne',      top: 150, acc: 105, grip: 85, brake: 40, mass: 40,  wb: 1.4, fall: 16, off: 1.6, lean: 0 },
+  { id: 'iver',      name: 'Iver-gigante',      kind: 'iver',      top: 170, acc: 75,  grip: 40, brake: 20, mass: 200, wb: 3.4, fall: 14, off: 0.3, lean: 0, camH: 1.4 },
   { id: 'bike',  name: 'Sykkel',       kind: 'bike',  top: 45,  acc: 27,  grip: 82, brake: 12, mass: 25,  wb: 1.1, fall: 11, off: 0.6, lean: 0.5 },
 ];
 const SL = [['Top', 'top'], ['Acc', 'acc'], ['Grip', 'grip'], ['Brake', 'brake'], ['Mass', 'mass']];
@@ -478,6 +484,14 @@ function wheel(g, r, w, x, z, rim) {
   const h = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w * 1.02, 10), M(rim ?? 0x8d94ab));
   h.rotation.x = Math.PI / 2; h.position.set(x, r, z); g.add(h);
 }
+// navneskilt bak på gjengens biler (tekst tegnet på et lerret)
+function nameSign(text, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 512, 96);
+  x.fillStyle = fg; x.font = 'bold 54px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 52);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.225), new THREE.MeshBasicMaterial({ map: t }));
+}
 function buildVehicle(kind, ghost) {
   const g = new THREE.Group();
   const RED = 0xe0333a, DARK = 0x15151c, CARBON = 0x23252e;
@@ -537,6 +551,76 @@ function buildVehicle(kind, ghost) {
     add(box(0.34, 0.55, 0.3), 0x2b3040, -0.15, 1.2, 0);                     // rytter
     add(box(0.7, 0.12, 0.12), 0x2b3040, 0.35, 1.28, 0.18); add(box(0.7, 0.12, 0.12), 0x2b3040, 0.35, 1.28, -0.18);
     add(new THREE.SphereGeometry(0.17, 10, 8), 0xffd14a, -0.02, 1.56, 0);
+  } else if (kind === 'perolve') {          // Per Olve Spesial: rund 50-tallsbil, mintgrønn og krem med krom
+    const G = 0x7fcfb0, CREAM = 0xf3ead2, CHROME = 0xd9dde6;
+    wheel(g, 0.36, 0.28, 1.4, 0.8, CREAM); wheel(g, 0.36, 0.28, 1.4, -0.8, CREAM);
+    wheel(g, 0.36, 0.28, -1.35, 0.8, CREAM); wheel(g, 0.36, 0.28, -1.35, -0.8, CREAM);
+    add(box(4.2, 0.5, 1.7), G, 0, 0.55, 0);                                 // underdel
+    add(box(4.3, 0.12, 1.74), CREAM, 0, 0.72, 0);                           // kremstripe
+    add(box(1.1, 0.3, 1.66), G, 1.45, 0.92, 0);                             // panser (avrundet trinn)
+    add(box(1.0, 0.3, 1.66), G, -1.5, 0.9, 0);                              // bagasjelokk
+    add(box(1.9, 0.5, 1.56), CREAM, -0.1, 1.08, 0);                         // kremtak
+    add(box(1.7, 0.34, 1.6), 0x4d6b86, -0.1, 1.03, 0);                      // vinduer
+    add(box(0.14, 0.2, 1.84), CHROME, 2.16, 0.42, 0); add(box(0.14, 0.2, 1.84), CHROME, -2.16, 0.42, 0);   // støtfangere
+    for (const z of [0.55, -0.55]) { const l = add(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), 0xfff3cf, 2.12, 0.72, z); l.rotation.z = Math.PI / 2; }
+    for (const z of [0.86, -0.86]) add(box(0.5, 0.36, 0.06), G, -1.95, 1.0, z);   // små halefinner
+    add(new THREE.SphereGeometry(0.17, 10, 8), 0xc9a27a, 0.2, 1.08, 0.35);  // sjåfør (hatt)
+    const sgn = nameSign('PER OLVE SPESIAL', '#f3ead2', '#2b6b55'); sgn.position.set(-2.24, 0.62, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'sveinivar') {        // Svein Ivar Turbo: svart muskelbil med oransje striper, luftinntak og stor spoiler
+    const BLK = 0x16171d, OR = 0xff7a1a;
+    wheel(g, 0.36, 0.32, 1.45, 0.84, OR); wheel(g, 0.36, 0.32, 1.45, -0.84, OR);
+    wheel(g, 0.42, 0.46, -1.4, 0.9, OR); wheel(g, 0.42, 0.46, -1.4, -0.9, OR);      // brede bakhjul
+    add(box(4.5, 0.55, 1.84), BLK, 0, 0.58, 0);
+    add(box(1.9, 0.44, 1.6), BLK, -0.45, 1.06, 0);
+    add(box(1.75, 0.34, 1.64), 0x30384a, -0.45, 1.04, 0);                   // vinduer
+    add(box(4.52, 0.04, 0.22), OR, 0, 0.87, 0.24); add(box(4.52, 0.04, 0.22), OR, 0, 0.87, -0.24);   // racingstriper
+    add(box(0.8, 0.26, 0.7), BLK, 1.15, 0.98, 0);                           // panserinntak
+    add(box(0.1, 0.18, 0.6), 0x050507, 1.56, 0.98, 0);
+    add(box(0.12, 0.4, 0.12), BLK, -2.0, 1.05, 0.7); add(box(0.12, 0.4, 0.12), BLK, -2.0, 1.05, -0.7);
+    add(box(0.55, 0.07, 1.9), OR, -2.05, 1.27, 0);                          // stor spoiler
+    for (const z of [0.45, -0.45]) { const p = add(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 8), 0xb8bcc8, -2.3, 0.4, z); p.rotation.z = Math.PI / 2; }   // eksos
+    add(box(0.1, 0.16, 0.5), 0xfff3cf, 2.26, 0.62, 0.6); add(box(0.1, 0.16, 0.5), 0xfff3cf, 2.26, 0.62, -0.6);
+    const sgn = nameSign('SVEIN IVAR TURBO', '#ff7a1a', '#16171d'); sgn.position.set(-2.26, 0.7, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'sander') {           // Sander Racer: lav kileformet superbil, limegrønn og svart
+    const LIME = 0x9be22d, BLK = 0x111216;
+    wheel(g, 0.34, 0.32, 1.45, 0.86, BLK); wheel(g, 0.34, 0.32, 1.45, -0.86, BLK);
+    wheel(g, 0.36, 0.4, -1.4, 0.88, BLK); wheel(g, 0.36, 0.4, -1.4, -0.88, BLK);
+    add(box(4.6, 0.36, 1.9), BLK, 0, 0.4, 0);                               // svart understell
+    const nose = add(box(2.0, 0.22, 1.86), LIME, 1.3, 0.62, 0); nose.rotation.z = -0.14;   // skrå kilenese
+    add(box(2.4, 0.34, 1.9), LIME, -1.0, 0.72, 0);                          // bakparti
+    const cab = add(box(1.4, 0.34, 1.3), 0x1d2430, -0.15, 0.96, 0); cab.rotation.z = -0.08;   // lav kuppel
+    for (const z of [0.98, -0.98]) add(box(1.2, 0.26, 0.1), BLK, -0.6, 0.66, z);   // sideinntak
+    add(box(0.16, 0.36, 0.16), BLK, -2.0, 1.02, 0.6); add(box(0.16, 0.36, 0.16), BLK, -2.0, 1.02, -0.6);
+    add(box(0.6, 0.06, 2.0), LIME, -2.05, 1.22, 0);                         // vinge
+    add(box(0.06, 0.04, 1.9), 0xff3b3b, -2.32, 0.7, 0);                     // baklysstripe
+    const sgn = nameSign('SANDER RACER', '#111216', '#9be22d'); sgn.position.set(-2.31, 0.48, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'odne') {             // Quick-Odne: liten gokart, gul, sjåføren sitter åpent
+    const YEL = 0xffd21f, BLU = 0x2c6be0;
+    wheel(g, 0.2, 0.22, 0.75, 0.62, 0xdddddd); wheel(g, 0.2, 0.22, 0.75, -0.62, 0xdddddd);
+    wheel(g, 0.24, 0.3, -0.75, 0.66, 0xdddddd); wheel(g, 0.24, 0.3, -0.75, -0.66, 0xdddddd);
+    add(box(2.0, 0.08, 0.95), 0x2a2c34, 0, 0.18, 0);                        // ramme
+    add(box(0.6, 0.22, 1.0), YEL, 1.05, 0.26, 0);                           // frontskjold
+    for (const z of [0.5, -0.5]) add(box(1.0, 0.18, 0.12), YEL, 0, 0.27, z);   // sidepods
+    add(box(0.5, 0.45, 0.6), BLU, -0.35, 0.45, 0);                          // sete
+    add(box(0.4, 0.5, 0.42), BLU, -0.15, 0.68, 0);                          // sjåfør
+    add(box(0.1, 0.28, 0.1), 0x2a2c34, 0.35, 0.42, 0);                      // rattstamme
+    const st = add(new THREE.TorusGeometry(0.14, 0.025, 6, 12), 0x2a2c34, 0.28, 0.58, 0); st.rotation.y = Math.PI / 2;
+    add(new THREE.SphereGeometry(0.17, 10, 8), YEL, -0.13, 1.02, 0);        // hjelm
+    add(box(0.4, 0.26, 0.5), 0x555a66, -0.85, 0.36, 0);                     // motor
+    const sgn = nameSign('QUICK-ODNE', '#ffd21f', '#1b2a66'); sgn.scale.set(0.7, 0.7, 1); sgn.position.set(-1.11, 0.36, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'iver') {             // Iver-gigante: monstertruck, lilla, enorme hjul og veltebøyle
+    const PUR = 0x7b3fd6, GR = 0x39e07a;
+    for (const [x, z] of [[1.5, 1.15], [1.5, -1.15], [-1.5, 1.15], [-1.5, -1.15]]) wheel(g, 0.85, 0.7, x, z, GR);
+    add(box(3.6, 0.16, 0.2), 0x2a2c34, 0, 0.85, 0.5); add(box(3.6, 0.16, 0.2), 0x2a2c34, 0, 0.85, -0.5);   // ramme
+    for (const x of [1.5, -1.5]) add(box(0.2, 0.2, 2.2), 0x2a2c34, x, 0.85, 0);                           // aksler
+    add(box(4.0, 0.7, 2.1), PUR, 0, 1.65, 0);                               // karosseri høyt oppe
+    add(box(1.7, 0.6, 1.9), PUR, -0.2, 2.25, 0);                            // førerhus
+    add(box(1.55, 0.44, 1.94), 0x3d4a66, -0.2, 2.25, 0);                    // vinduer
+    add(box(0.1, 0.1, 2.0), 0xcfd4e2, -1.1, 2.75, 0);                       // veltebøyle
+    for (const z of [0.95, -0.95]) add(box(0.1, 0.55, 0.1), 0xcfd4e2, -1.1, 2.5, z);
+    for (const z of [0.7, 0.25, -0.25, -0.7]) add(box(0.12, 0.14, 0.2), 0xfff3cf, 0.4, 2.62, z);   // lysbøyle på taket
+    add(box(4.04, 0.12, 2.14), GR, 0, 1.36, 0);                             // grønn stripe nede
+    const sgn = nameSign('IVER-GIGANTE', '#39e07a', '#2a1150'); sgn.scale.set(1.3, 1.3, 1); sgn.position.set(-2.02, 1.7, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
   } else { // bike
     wheel(g, 0.34, 0.06, 0.55, 0, 0xcfd4e2); wheel(g, 0.34, 0.06, -0.55, 0, 0xcfd4e2);
     add(box(1.0, 0.07, 0.07), 0x2fa34a, 0, 0.62, 0);
