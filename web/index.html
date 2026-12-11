@@ -37,7 +37,7 @@
   #skyPanel label.chk { margin-top: 6px; font-size: 12px; }
   #skyPanel .small { font-size: 11px; color: #6c7290; margin: 8px 0 0; line-height: 1.35; }
   #skyPanel .row { display: flex; margin-top: 12px; } #skyPanel .row button { flex: 1; }
-  #btnSkyM { position: absolute; z-index: 3; font-size: 16px; padding: 7px 12px; left: calc(max(12px, env(safe-area-inset-left)) + 118px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(58px, min(23vw, 23vh), 94px) + 14px); }
+  #btnSkyM { position: absolute; z-index: 3; font-size: 16px; padding: 7px 12px; left: calc(max(12px, env(safe-area-inset-left)) + 118px); bottom: calc(var(--pb) + var(--sgk) + 14px); }
   #garage { position: absolute; right: 14px; top: 14px; width: 290px; background: rgba(10,12,22,.96); border: 1px solid #343a58; border-radius: 14px; padding: 14px 16px; z-index: 8; display: none; }
   #garage h3 { margin: 0 0 4px; font-size: 15px; }
   #garage .sub { font-size: 12px; color: #8b91ad; margin-bottom: 10px; }
@@ -133,8 +133,10 @@
   }
   #stats { position: absolute; right: 16px; top: 236px; font-size: 12px; color: #8b91ad; background: rgba(12,14,26,.7); padding: 6px 10px; border-radius: 8px; pointer-events: none; }
   #minimap { position: absolute; right: 16px; top: 16px; width: 210px; height: 210px; border-radius: 12px; background: rgba(12,14,26,.85); pointer-events: none; }
+  :root { --k: 1; --s0: clamp(50px, min(19vw, 19vh), 78px); --sg0: clamp(58px, min(23vw, 23vh), 94px); --pb: max(12px, env(safe-area-inset-bottom));
+    --sgk: min(calc(var(--sg0) * var(--k)), 24vw); }   /* --k = knappestørrelse valgt med glidebryteren */
   /* berøringsknapper: skalerer med skjermen og holder seg innenfor iPhone-hjørner og hjemstrek (safe-area) */
-  #touch { --pad-b: max(12px, env(safe-area-inset-bottom)); --s: clamp(50px, min(19vw, 19vh), 78px); --sg: clamp(58px, min(23vw, 23vh), 94px);
+  #touch { --pad-b: var(--pb); --s: min(calc(var(--s0) * var(--k)), 20vw); --sg: var(--sgk);
     position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; box-sizing: border-box;
     padding: 0 max(10px, env(safe-area-inset-right)) var(--pad-b) max(10px, env(safe-area-inset-left)); pointer-events: none; }
   .tgrp { display: flex; align-items: flex-end; gap: clamp(6px, 2.4vw, 12px); pointer-events: auto; }
@@ -143,22 +145,27 @@
   #tGas { width: var(--sg); height: var(--sg); font-size: calc(var(--sg) * 0.36); border-color: #3ad66a; }
   #tReset { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 14px); width: 44px; height: 44px; font-size: 15px; pointer-events: auto; }
   #tLayout { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 68px); width: 44px; height: 44px; font-size: 17px; pointer-events: auto; }
+  #tPanel { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 124px); display: none; flex-direction: column; gap: 10px;
+    width: 260px; padding: 14px 16px; border-radius: 14px; background: rgba(10,12,22,.92); border: 1px solid #3c4266; pointer-events: auto; touch-action: auto; font-size: 14px; }
+  #tPanel.open { display: flex; } #tPanel .seg { display: flex; gap: 6px; } #tPanel .seg button { flex: 1; padding: 10px; font-size: 15px; }
+  #tPanel .seg button.on { background: #e0333a; border-color: #e0333a; } #tPanel input[type=range] { width: 100%; box-sizing: border-box; margin: 0; padding: 0; height: 34px; accent-color: #e0333a; }
   .tb.down { background: #e0333a; } #tGas.down { background: #2fa34a; }
   #credit { position: fixed; right: 10px; bottom: 4px; font-size: 11px; color: #6c7290; z-index: 5; pointer-events: none; }
   body.mobile #keys { display: none; } body.mobile #stats { display: none; }
   body.mobile #garage { width: 240px; } body.mobile #vehName { display: none; }
-  body.mobile #dash { bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(58px, min(23vw, 23vh), 94px) + 12px); }
-  body.mobile #btnBackM { left: max(12px, env(safe-area-inset-left)) !important; bottom: calc(max(12px, env(safe-area-inset-bottom)) + clamp(58px, min(23vw, 23vh), 94px) + 14px) !important; }
+  body.mobile #dash { bottom: calc(var(--pb) + var(--sgk) + 12px); }
+  body.mobile #btnBackM { left: max(12px, env(safe-area-inset-left)) !important; bottom: calc(var(--pb) + var(--sgk) + 14px) !important; }
   @media (min-aspect-ratio: 3/2) { body.mobile #dash { bottom: max(10px, env(safe-area-inset-bottom)); } }   /* liggende: plass til dashbordet mellom knappene */
   /* nettbrett (iPad o.l.): større knapper og mer luft mellom dem, så de er lette å treffe */
   @media (min-width: 700px) and (min-height: 600px) {
-    #touch { --s: clamp(100px, 15vh, 130px); --sg: clamp(116px, 18vh, 150px); --pad-b: max(20px, env(safe-area-inset-bottom));
-      padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+    :root { --s0: clamp(100px, 15vh, 130px); --sg0: clamp(116px, 18vh, 150px); --pb: max(20px, env(safe-area-inset-bottom)); }
+    #touch { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
     .tgrp { gap: 20px; }
     #tReset { width: 64px; height: 64px; font-size: 22px; right: max(20px, env(safe-area-inset-right)); }
+    #tPanel { bottom: calc(var(--pad-b) + var(--sg) + 168px); right: max(20px, env(safe-area-inset-right)); }
     #tLayout { width: 64px; height: 64px; font-size: 24px; right: max(20px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 92px); }
-    body.mobile #btnBackM { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 14px) !important; }
-    @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(max(20px, env(safe-area-inset-bottom)) + clamp(116px, 18vh, 150px) + 12px); } }
+    body.mobile #btnBackM { bottom: calc(var(--pb) + var(--sgk) + 14px) !important; }
+    @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(var(--pb) + var(--sgk) + 12px); } }
   }
   @media (max-aspect-ratio: 1/1) {   /* stående telefon: smalere dashbord og mindre bokser øverst så ingenting overlapper */
     body.mobile #revs { gap: 2px; } body.mobile #revs i { width: 7px; height: 6px; }
@@ -293,7 +300,13 @@
     <div class="tgrp"><button class="tb" id="tLeft">◀</button><button class="tb" id="tRight">▶</button></div>
     <div class="tgrp"><button class="tb" id="tBrake">▼</button><button class="tb" id="tGas">▲</button></div>
     <button class="tb" id="tReset" title="Ny start">R</button>
-    <button class="tb" id="tLayout" title="Bytt knappeoppsett">⇄</button>
+    <button class="tb" id="tLayout" title="Knappeinnstillinger">⚙</button>
+    <div id="tPanel">
+      <div>Knappeoppsett</div>
+      <div class="seg"><button id="tSame">Samlet</button><button id="tSplit">Delt</button></div>
+      <div>Knappestørrelse: <b id="tSizeV">100 %</b></div>
+      <input type="range" id="tSize" min="70" max="150" step="5" value="100">
+    </div>
   </div>
 </div>
 <div id="credit">Kart © OpenStreetMap-bidragsytere (ODbL) · Høydedata © Kartverket (CC BY 4.0)</div>

@@ -1005,10 +1005,22 @@ const applyTouchLayout = split => {
   else { gL.append($('tLeft'), $('tRight')); gR.append($('tBrake'), $('tGas')); }
 };
 let touchSplit = qs.has('split') ? qs.get('split') === '1' : store.get('touchSplit', false);
-applyTouchLayout(touchSplit);
-const toggleLayout = e => { e.preventDefault(); releaseAll(); touchSplit = !touchSplit; store.set('touchSplit', touchSplit); applyTouchLayout(touchSplit); };
-$('tLayout').addEventListener('touchstart', toggleLayout, { passive: false });
-$('tLayout').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerType === 'touch') return; toggleLayout(e); });
+let touchSize = qs.has('size') ? Number(qs.get('size')) : store.get('touchSize', 100);
+const applyTouchSettings = () => {
+  applyTouchLayout(touchSplit);
+  document.documentElement.style.setProperty('--k', touchSize / 100);
+  $('tSame').classList.toggle('on', !touchSplit); $('tSplit').classList.toggle('on', touchSplit);
+  $('tSize').value = touchSize; $('tSizeV').textContent = touchSize + ' %';
+};
+applyTouchSettings();
+// ⚙ åpner/lukker panelet med oppsett og størrelse; valgene huskes på enheten
+const togglePanel = e => { e.preventDefault(); releaseAll(); $('tPanel').classList.toggle('open'); };
+$('tLayout').addEventListener('touchstart', togglePanel, { passive: false });
+$('tLayout').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerType === 'touch') return; togglePanel(e); });
+$('tSame').addEventListener('click', () => { touchSplit = false; store.set('touchSplit', false); applyTouchSettings(); });
+$('tSplit').addEventListener('click', () => { touchSplit = true; store.set('touchSplit', true); applyTouchSettings(); });
+$('tSize').addEventListener('input', e => { touchSize = Number(e.target.value); store.set('touchSize', touchSize); applyTouchSettings(); });
+if (qs.get('panel')) $('tPanel').classList.add('open');
 if (MOBILE) { $('touch').style.display = 'flex'; document.body.classList.add('mobile'); }
 
 // ------------------------------------------------------------------ startlys

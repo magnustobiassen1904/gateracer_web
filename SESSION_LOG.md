@@ -319,3 +319,7 @@ viser seg verdt det.
   (◀ ▼ venstre, ▲ ▶ høyre, styring ytterst). Valget huskes på enheten (localStorage). Testlenke: `?split=1`.
   Skjermbilder i 1180×740 (iPad liggende) tatt med Edge headless og sendt Magnus. Ulempe ved delt oppsett:
   sving til høyre + gass må tas med samme tommel.
+- Knappeinnstillinger: ⇄ erstattet med ⚙, som åpner et panel med «Samlet/Delt» og en glidebryter for knappestørrelse
+  (70–150 %, huskes på enheten). Størrelsen er en CSS-faktor (--k) som også flytter dashbord og «← Tegn»; knappene er
+  kappet til 20/24 % av skjermbredden så de ikke går utenfor på telefon. Testlenker: `?size=130&panel=1`.
+  Skjermbilde (iPad 1180×740) sendt Magnus. Glidebryteren er ikke testet med finger på ekte iPad.
