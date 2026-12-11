@@ -346,3 +346,4 @@ viser seg verdt det.
   Boost: Shift/B eller ⚡ (holdes inne): ekstra kraft og 35 % høyere toppfart, tømmer en måler på ca. 3 s som fylles
   på ca. 10 s; flammer bak bilen og en oransje målerstripe over fartsmåleren. Hopp gir ikke sprang over hus
   (kollisjon med bygg gjelder fortsatt). Testlenker: `?demo=1&veh=kurv&boost=1&jumpat=3`.
+- Toppmeny på mobil/iPad under løpet (Magnus fant ikke Garasje-knappen på mobil – toppbaren skjules i løpet på mobil, så den fantes bare som G-tast): ny meny øverst i midten med ← Tegn, Garasje, ☀︎ (vær og sikt) og ⚙ (knappeinnstillinger). ⚙-panelet åpner seg nå under menyen. Styreknappene nederst er urørt. I stående format legger menyen seg under rundetid/minikart. Testet med skjermbilder på telefon liggende, iPad og med panelet åpent.

@@ -37,7 +37,6 @@
   #skyPanel label.chk { margin-top: 6px; font-size: 12px; }
   #skyPanel .small { font-size: 11px; color: #6c7290; margin: 8px 0 0; line-height: 1.35; }
   #skyPanel .row { display: flex; margin-top: 12px; } #skyPanel .row button { flex: 1; }
-  #btnSkyM { position: absolute; z-index: 3; font-size: 16px; padding: 7px 12px; left: calc(max(12px, env(safe-area-inset-left)) + 118px); bottom: calc(var(--pb) + var(--sgk) + 14px); }
   #garage { position: absolute; right: 14px; top: 14px; width: 290px; background: rgba(10,12,22,.96); border: 1px solid #343a58; border-radius: 14px; padding: 14px 16px; z-index: 8; display: none; }
   /* bilvalg: fullskjerm med roterende 3D-modell, egenskaper og en rad med bilkort man blar i */
   #carSel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; color: #fff;
@@ -172,8 +171,15 @@
     touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   #tGas { width: var(--sg); height: var(--sg); font-size: calc(var(--sg) * 0.36); border-color: #3ad66a; }
   #tReset { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 14px); width: 44px; height: 44px; font-size: 15px; pointer-events: auto; }
-  #tLayout { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 68px); width: 44px; height: 44px; font-size: 17px; pointer-events: auto; }
-  #tPanel { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 124px); display: none; flex-direction: column; gap: 10px;
+  /* toppmeny på mobil/nettbrett under løpet: menyknapper borte fra styreknappene */
+  #mbar { position: absolute; z-index: 8; left: 50%; transform: translateX(-50%); top: max(8px, env(safe-area-inset-top)); display: none; gap: 6px; padding: 5px;
+    background: rgba(10,12,22,.82); border: 1px solid #343a58; border-radius: 12px; }
+  body.mobile #mbar { display: flex; }
+  #mbar button { white-space: nowrap; min-width: 44px; height: 40px; padding: 0 12px; font-size: 15px; font-weight: 700; border-radius: 9px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #mbar #btnGarageM { background: #ffd21f; color: #14162a; border-color: #ffd21f; }
+  @media (max-aspect-ratio: 1/1) { #mbar { top: calc(max(8px, env(safe-area-inset-top)) + 112px); } }   /* stående: under rundetid og minikart */
+  body.mobile #lights { top: calc(max(8px, env(safe-area-inset-top)) + 64px); }
+  #tPanel { position: absolute; z-index: 8; left: 50%; transform: translateX(-50%); top: calc(max(8px, env(safe-area-inset-top)) + 60px); max-height: calc(100% - 80px); overflow-y: auto; box-sizing: border-box; display: none; flex-direction: column; gap: 10px;
     width: 260px; padding: 14px 16px; border-radius: 14px; background: rgba(10,12,22,.92); border: 1px solid #3c4266; pointer-events: auto; touch-action: auto; font-size: 14px; }
   #tPanel.open { display: flex; } body.gyro #tLeft, body.gyro #tRight { display: none; } #tPanel .seg { display: flex; gap: 6px; } #tPanel .seg button { flex: 1; padding: 10px; font-size: 15px; }
   #tPanel .seg button.on { background: #e0333a; border-color: #e0333a; } #tPanel input[type=range] { width: 100%; box-sizing: border-box; margin: 0; padding: 0; height: 34px; accent-color: #e0333a; }
@@ -187,7 +193,6 @@
   body.mobile #keys { display: none; } body.mobile #stats { display: none; }
   body.mobile #garage { width: 240px; } body.mobile #vehName { display: none; }
   body.mobile #dash { bottom: calc(var(--pb) + var(--sgk) + 12px); }
-  body.mobile #btnBackM { left: max(12px, env(safe-area-inset-left)) !important; bottom: calc(var(--pb) + var(--sgk) + 14px) !important; }
   @media (min-aspect-ratio: 3/2) { body.mobile #dash { bottom: max(10px, env(safe-area-inset-bottom)); } }   /* liggende: plass til dashbordet mellom knappene */
   /* nettbrett (iPad o.l.): større knapper og mer luft mellom dem, så de er lette å treffe */
   @media (min-width: 700px) and (min-height: 600px) {
@@ -195,10 +200,9 @@
     #touch { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
     .tgrp { gap: 20px; }
     #tReset { width: 64px; height: 64px; font-size: 22px; right: max(20px, env(safe-area-inset-right)); }
-    #tPanel { bottom: calc(var(--pad-b) + var(--sg) + 168px); right: max(20px, env(safe-area-inset-right)); }
+    #mbar { gap: 10px; padding: 7px; border-radius: 14px; } #mbar button { min-width: 58px; height: 52px; font-size: 19px; padding: 0 16px; }
+    #tPanel { top: calc(max(8px, env(safe-area-inset-top)) + 78px); width: 300px; }
     #tJump { right: calc(max(20px, env(safe-area-inset-right)) + 76px); } #tBoost { right: calc(max(20px, env(safe-area-inset-right)) + 88px + var(--s) * 0.8); }
-    #tLayout { width: 64px; height: 64px; font-size: 24px; right: max(20px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 92px); }
-    body.mobile #btnBackM { bottom: calc(var(--pb) + var(--sgk) + 14px) !important; }
     @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(var(--pb) + var(--sgk) + 12px); } }
   }
   @media (max-aspect-ratio: 1/1) {   /* stående telefon: smalere dashbord og mindre bokser øverst så ingenting overlapper */
@@ -310,8 +314,12 @@
     <div class="row" id="hits" style="color:#ffb35c"></div>
   </div>
   <canvas id="minimap"></canvas>
-  <button id="btnBackM" style="display:none; position:absolute; left:16px; bottom:118px; z-index:3">← Tegn</button>
-  <button id="btnSkyM" style="display:none">☀︎</button>
+  <div id="mbar">
+    <button id="btnBackM" style="display:none">← Tegn</button>
+    <button id="btnGarageM">Garasje</button>
+    <button id="btnSkyM" style="display:none" title="Vær og sikt">☀︎</button>
+    <button id="tLayout" title="Knappeinnstillinger">⚙</button>
+  </div>
   <div id="skyPanel">
     <h3>Vær og sikt</h3>
     <div class="lbl">Klokkeslett <b id="skyHourV"></b></div>
@@ -345,8 +353,8 @@
     <div class="tgrp"><button class="tb" id="tBrake">▼</button><button class="tb" id="tGas">▲</button></div>
     <button class="tb" id="tReset" title="Ny start">R</button>
     <button class="tb" id="tJump" title="Hopp">⤒</button><button class="tb" id="tBoost" title="Boost">⚡</button>
-    <button class="tb" id="tLayout" title="Knappeinnstillinger">⚙</button>
-    <div id="tPanel">
+  </div>
+  <div id="tPanel">
       <div>Knappeoppsett</div>
       <div class="seg"><button id="tSame">Samlet</button><button id="tSplit">Delt</button></div>
       <div>Styring</div>
@@ -356,7 +364,6 @@
       <input type="range" id="tSize" min="70" max="150" step="5" value="100">
     </div>
   </div>
-</div>
 <div id="credit">Kart © OpenStreetMap-bidragsytere (ODbL) · Høydedata © Kartverket (CC BY 4.0)</div>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",

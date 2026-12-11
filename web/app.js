@@ -400,6 +400,7 @@ for (const [ui, key] of SL) $('s' + ui).addEventListener('input', () => {
 });
 $('vehSel').onchange = () => { vehId = $('vehSel').value; if (vehId === 'custom' && !custom) { const b = vehDef('f1'); custom = { ...b, id: 'custom', name: 'Egen bil', base: 'f1' }; store.set('gateracer_custom', custom); refreshVehSel(); } applyVeh(); };
 $('btnGarage').onclick = () => openCarSel();
+$('btnGarageM').onclick = () => { $('tPanel').classList.remove('open'); openCarSel(); };
 const toggleTune = () => { const g = $('garage'); g.style.display = g.style.display === 'block' ? 'none' : 'block'; $('btnGarage').classList.toggle('active', g.style.display === 'block'); };
 
 // ------------------------------------------------------------------ bilvalg (Garasje)
