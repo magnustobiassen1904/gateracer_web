@@ -334,3 +334,5 @@ viser seg verdt det.
   Sander Racer (lime kilebil, høyest toppfart), Quick-Odne (gul gokart, best veigrep, lav toppfart),
   Iver-gigante (lilla monstertruck, treg men nesten ingen straff utenfor asfalt). Testlenke: `?demo=1&veh=sander`.
   Oversiktsbilde sendt Magnus.
+- Den roligere styringen (80 % utslag, opptrapping dt*5) gjelder nå også tastatur på PC, etter ønske fra Magnus.
+  Gyro: iOS krever at brukeren godkjenner bevegelsessensoren; det kan ikke skrus av fra nettsiden.

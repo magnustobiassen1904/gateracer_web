@@ -1312,7 +1312,7 @@ function step(dt) {
   let th = (keys['arrowup'] || keys['w'] ? 1 : 0) - (keys['arrowdown'] || keys['s'] ? 1 : 0);
   let st = (keys['arrowleft'] || keys['a'] ? 1 : 0) - (keys['arrowright'] || keys['d'] ? 1 : 0);
   if (gyroPref && gyroRoll != null && !st) st = gyroSt;
-  else if (MOBILE) st *= 0.8;                            // berøringsknapper: litt mindre rattutslag (tilbakemelding: for følsomt)
+  else st *= 0.8;                                        // knapper/taster: litt mindre rattutslag (tilbakemelding: for følsomt)
   if (AUTO && track) {                                   // testautopilot (bare med ?auto=)
     const here = nearestTrack(car.x, car.y, ti, car.hdg);
     if (here.i >= 0) {
@@ -1344,7 +1344,7 @@ function step(dt) {
   v = clamp(v, -P.vmax * 0.18, P.vmax);
   const sp = Math.abs(v);
   const maxSteer = (onRoad ? P.grip : P.grip * 0.72) / (1 + sp / P.fall);
-  car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * (MOBILE ? 5 : 9));   // roligere opptrapping på berøring/gyro
+  car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * 5);   // roligere opptrapping (var 9)
   car.hdg += (v / P.wb) * Math.tan(car.steer) * dt * (brake && sp > 5 ? 1.5 : 1);
   const cs = Math.cos(car.hdg), sn = Math.sin(car.hdg);
   const nx = car.x + cs * v * dt, ny = car.y + sn * v * dt;
