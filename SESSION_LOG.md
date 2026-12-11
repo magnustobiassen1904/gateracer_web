@@ -336,3 +336,8 @@ viser seg verdt det.
   Oversiktsbilde sendt Magnus.
 - Den roligere styringen (80 % utslag, opptrapping dt*5) gjelder nå også tastatur på PC, etter ønske fra Magnus.
   Gyro: iOS krever at brukeren godkjenner bevegelsessensoren; det kan ikke skrus av fra nettsiden.
+- Ny bilvalgskjerm «Velg bil» (Garasje-knappen eller G): fullskjerm med roterende 3D-modell på en plattform,
+  egenskaper som stolper (toppfart, akselerasjon, veigrep, vekt, terreng), og en rad med bilkort med småbilder.
+  Bla med pilene, piltastene, sveip på bilen eller trykk på et kort; Velg/Enter tar bilen i bruk, Esc lukker.
+  «Tilpass» åpner de gamle spakene. Egen renderer, så den virker også midt i et løp. Testlenke: `?garage=1&veh=iver`.
+  Inspirert av sjangerens oppsett (bla og se stats), men egen design og farger.

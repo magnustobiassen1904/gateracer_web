@@ -39,6 +39,34 @@
   #skyPanel .row { display: flex; margin-top: 12px; } #skyPanel .row button { flex: 1; }
   #btnSkyM { position: absolute; z-index: 3; font-size: 16px; padding: 7px 12px; left: calc(max(12px, env(safe-area-inset-left)) + 118px); bottom: calc(var(--pb) + var(--sgk) + 14px); }
   #garage { position: absolute; right: 14px; top: 14px; width: 290px; background: rgba(10,12,22,.96); border: 1px solid #343a58; border-radius: 14px; padding: 14px 16px; z-index: 8; display: none; }
+  /* bilvalg: fullskjerm med roterende 3D-modell, egenskaper og en rad med bilkort man blar i */
+  #carSel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; color: #fff;
+    background: radial-gradient(ellipse 80% 70% at 35% 45%, #2a3160 0%, #12152a 60%, #0a0c18 100%);
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+  #carSel.open { display: flex; }
+  #csHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #csHead h2 { margin: 0; font-size: 22px; letter-spacing: 3px; font-weight: 900; font-style: italic; }
+  #csHead h2 span { color: #e0333a; }
+  #csMain { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: center; }
+  #csStage { position: relative; height: 100%; min-height: 200px; touch-action: pan-y; }
+  #csCanvas { width: 100%; height: 100%; display: block; }
+  #csInfo { background: rgba(8,10,20,.7); border: 1px solid #343a68; border-radius: 18px; padding: 18px 20px; }
+  #csNum { float: right; font-size: 34px; font-weight: 900; color: #3c4372; line-height: 1; }
+  #csName { font-size: 26px; font-weight: 900; font-style: italic; margin: 0 0 14px; color: #ffd21f; text-shadow: 0 2px 0 #000; }
+  .csStat { margin: 9px 0; } .csStat label { font-size: 13px; color: #c8cde0; display: block; margin-bottom: 4px; }
+  .csBar { height: 12px; border-radius: 6px; background: #22284a; overflow: hidden; }
+  .csBar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffb31f, #ffd21f); transition: width .25s; }
+  #csStrip { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  #csCards { flex: 1; display: flex; gap: 10px; overflow-x: auto; scroll-behavior: smooth; padding: 6px 4px; scrollbar-width: none; }
+  #csCards::-webkit-scrollbar { display: none; }
+  .csCard { flex: 0 0 auto; width: 128px; height: 92px; padding: 0; border-radius: 14px; border: 3px solid #343a68; background: #1a1f3c; position: relative; overflow: hidden; }
+  .csCard img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .csCard span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; padding: 2px 4px; background: rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .csCard.on { border-color: #ffd21f; box-shadow: 0 0 0 3px rgba(255,210,31,.35); }
+  .csArrow { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; font-size: 20px; padding: 0; background: #ffd21f; color: #12152a; border: none; font-weight: 900; }
+  #csBtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+  #csBtns button { padding: 12px 22px; font-size: 16px; border-radius: 12px; }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) { #csMain { grid-template-columns: 1fr; grid-template-rows: 1fr auto; } #csInfo { padding: 12px 14px; } #csName { font-size: 20px; margin-bottom: 8px; } .csStat { margin: 5px 0; } .csCard { width: 104px; height: 76px; } }
   #garage h3 { margin: 0 0 4px; font-size: 15px; }
   #garage .sub { font-size: 12px; color: #8b91ad; margin-bottom: 10px; }
   #garage .sl { margin: 9px 0; }
@@ -219,6 +247,15 @@
     <div id="recent"></div>
     <p class="credit">Kart og høydedata © Kartverket (CC BY 4.0). Veier og hus © OpenStreetMap-bidragsytere (ODbL).</p>
   </div>
+</div>
+<div id="carSel">
+  <div id="csHead"><h2>VELG <span>BIL</span></h2><button id="csClose" title="Lukk (Esc)">✕</button></div>
+  <div id="csMain">
+    <div id="csStage"><canvas id="csCanvas"></canvas></div>
+    <div id="csInfo"><div id="csNum"></div><h3 id="csName"></h3><div id="csStats"></div></div>
+  </div>
+  <div id="csStrip"><button class="csArrow" id="csPrev">◀</button><div id="csCards"></div><button class="csArrow" id="csNext">▶</button></div>
+  <div id="csBtns"><button id="csTune" title="Juster egenskapene med spaker">Tilpass</button><button id="csPick" class="primary">Velg</button></div>
 </div>
 <div id="topbar">
   <h1>GATERACER</h1>

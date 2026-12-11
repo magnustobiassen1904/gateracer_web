@@ -394,7 +394,95 @@ for (const [ui, key] of SL) $('s' + ui).addEventListener('input', () => {
   store.set('gateracer_custom', custom); vehId = 'custom'; refreshVehSel(); applyVeh();
 });
 $('vehSel').onchange = () => { vehId = $('vehSel').value; if (vehId === 'custom' && !custom) { const b = vehDef('f1'); custom = { ...b, id: 'custom', name: 'Egen bil', base: 'f1' }; store.set('gateracer_custom', custom); refreshVehSel(); } applyVeh(); };
-$('btnGarage').onclick = () => { const g = $('garage'); g.style.display = g.style.display === 'block' ? 'none' : 'block'; $('btnGarage').classList.toggle('active', g.style.display === 'block'); };
+$('btnGarage').onclick = () => openCarSel();
+const toggleTune = () => { const g = $('garage'); g.style.display = g.style.display === 'block' ? 'none' : 'block'; $('btnGarage').classList.toggle('active', g.style.display === 'block'); };
+
+// ------------------------------------------------------------------ bilvalg (Garasje)
+// Fullskjerm: roterende 3D-modell av valgt bil, egenskaper som stolper og en rad med bilkort. Bla med pilene,
+// sveip på bilen eller piltastene; Velg (Enter) tar bilen i bruk. Egen renderer, så det virker også midt i et løp.
+let cs = null;
+const CS_STATS = [['Toppfart', d => (d.top - 30) / 330], ['Akselerasjon', d => (d.acc - 20) / 150], ['Veigrep', d => (d.grip - 22) / 68],
+                  ['Vekt', d => (d.mass - 20) / 240], ['Terreng', d => 1 - (d.off - 0.3) / 2.3]];
+const csList = () => [...VEHICLES, ...(custom ? [custom] : [])];
+function csModel(d) {
+  const g = buildVehicle(d.kind);
+  const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+  const k = 4.4 / Math.max(sz.x, sz.z, sz.y * 1.6);                   // alle like store på skjermen
+  const w = new THREE.Group(); g.position.set(-c.x, -b.min.y, -c.z); w.add(g); w.scale.setScalar(k); return w;
+}
+function csInit() {
+  const r = new THREE.WebGLRenderer({ canvas: $('csCanvas'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3050, 1.6));
+  const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(4, 7, 5); sc.add(dl);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.12, 48), new THREE.MeshLambertMaterial({ color: 0x3b5bdb }));
+  disc.position.y = -0.06; sc.add(disc);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.07, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffd21f }));
+  ring.rotation.x = Math.PI / 2; sc.add(ring);
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 100); cam.position.set(7.6, 3.9, 7.6); cam.lookAt(0, 0.6, 0);
+  cs = { r, sc, cam, disc, ring, model: null, idx: 0, rot: 0.6, thumbs: {}, raf: 0, drag: null };
+  // småbilder til kortene: tegn hver bil én gang og lagre som bilde
+  for (const d of csList()) cs.thumbs[d.id] = csThumb(d);
+  const st = $('csStage');
+  st.addEventListener('pointerdown', e => { cs.drag = { x: e.clientX, rot: cs.rot, moved: 0 }; st.setPointerCapture(e.pointerId); });
+  st.addEventListener('pointermove', e => { if (!cs.drag) return; const dx = e.clientX - cs.drag.x; cs.drag.moved = Math.max(cs.drag.moved, Math.abs(dx)); cs.rot = cs.drag.rot + dx * 0.012; });
+  const up = e => { if (!cs.drag) return; const dx = e.clientX - cs.drag.x, fast = Math.abs(dx) > 90 && e.timeStamp - (cs.drag.t || 0) >= 0; cs.drag = null; if (fast && e.pointerType === 'touch') csGo(dx < 0 ? 1 : -1); };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  $('csPrev').onclick = () => csGo(-1); $('csNext').onclick = () => csGo(1);
+  $('csClose').onclick = closeCarSel;
+  $('csPick').onclick = () => { const d = csList()[cs.idx]; vehId = d.id; refreshVehSel(); applyVeh(); closeCarSel(); };
+  $('csTune').onclick = () => { $('csPick').click(); if (!racing) toggleTune(); };
+}
+function csThumb(d) {
+  const m = csModel(d); cs.sc.add(m); m.rotation.y = 0.7; cs.disc.visible = cs.ring.visible = false;
+  const tc = new THREE.PerspectiveCamera(30, 256 / 184, 0.1, 100); tc.position.set(5.6, 2.8, 5.6); tc.lookAt(0, 0.7, 0);
+  cs.r.setSize(256, 184, false); cs.r.render(cs.sc, tc);
+  const url = cs.r.domElement.toDataURL('image/png'); cs.sc.remove(m); cs.disc.visible = cs.ring.visible = true; return url;
+}
+function csCards() {
+  const box = $('csCards'); box.innerHTML = '';
+  csList().forEach((d, i) => {
+    const b = document.createElement('button'); b.className = 'csCard' + (i === cs.idx ? ' on' : ''); b.title = d.name;
+    if (!cs.thumbs[d.id]) cs.thumbs[d.id] = csThumb(d);
+    b.innerHTML = `<img alt="" src="${cs.thumbs[d.id]}"><span>${d.name}</span>`;
+    b.onclick = () => csShow(i); box.appendChild(b);
+  });
+}
+function csShow(i) {
+  const list = csList(); cs.idx = (i + list.length) % list.length; const d = list[cs.idx];
+  if (cs.model) cs.sc.remove(cs.model); cs.model = csModel(d); cs.sc.add(cs.model);
+  $('csName').textContent = d.name; $('csNum').textContent = String(cs.idx + 1).padStart(2, '0');
+  $('csStats').innerHTML = CS_STATS.map(([n, f]) => `<div class="csStat"><label>${n}</label><div class="csBar"><i style="width:${Math.round(clamp(f(d), 0.04, 1) * 100)}%"></i></div></div>`).join('');
+  [...$('csCards').children].forEach((c, j) => c.classList.toggle('on', j === cs.idx));
+  const on = $('csCards').children[cs.idx]; if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+const csGo = n => csShow(cs.idx + n);
+function csLoop() {
+  if (!$('carSel').classList.contains('open')) return;
+  const cv = $('csCanvas'), w = cv.clientWidth, h = cv.clientHeight;
+  if (w && h && (cv.width !== Math.round(w * cs.r.getPixelRatio()) || cv.height !== Math.round(h * cs.r.getPixelRatio()))) { cs.r.setSize(w, h, false); cs.cam.aspect = w / h; cs.cam.updateProjectionMatrix(); }
+  if (!cs.drag) cs.rot += 0.008;
+  if (cs.model) cs.model.rotation.y = cs.rot;
+  cs.r.render(cs.sc, cs.cam); cs.raf = requestAnimationFrame(csLoop);
+}
+function openCarSel() {
+  if (typeof releaseAll === 'function') releaseAll();
+  $('garage').style.display = 'none';
+  $('carSel').classList.add('open');
+  if (!cs) csInit();
+  const list = csList(); cs.idx = Math.max(0, list.findIndex(d => d.id === vehId));
+  const cv = $('csCanvas'); cs.r.setSize(cv.clientWidth || 600, cv.clientHeight || 400, false); cs.cam.aspect = (cv.clientWidth || 600) / (cv.clientHeight || 400); cs.cam.updateProjectionMatrix();
+  csCards(); csShow(cs.idx); cancelAnimationFrame(cs.raf); csLoop();
+}
+function closeCarSel() { $('carSel').classList.remove('open'); if (cs) cancelAnimationFrame(cs.raf); }
+window.addEventListener('keydown', e => {
+  if (!$('carSel').classList.contains('open')) return;
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'a') csGo(-1); else if (k === 'ArrowRight' || k === 'd') csGo(1);
+  else if (k === 'Enter' || k === ' ') $('csPick').click(); else if (k === 'Escape' || k === 'g') closeCarSel(); else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 $('btnGarageClose').onclick = () => { $('garage').style.display = 'none'; $('btnGarage').classList.remove('active'); };
 $('btnGarageReset').onclick = () => { const b = vehDef(vehId).base || 'f1'; custom = null; store.set('gateracer_custom', null); vehId = b; refreshVehSel(); applyVeh(); };
 refreshVehSel();
@@ -1594,7 +1682,7 @@ if (!AREA.prebuilt) {
 }
 
 // ------------------------------------------------------------------ test-URL-er
-if (qs.get('garage')) $('btnGarage').click();
+if (qs.get('garage')) { if (qs.get('veh')) { vehId = qs.get('veh'); applyVeh(); } setTimeout(() => $('btnGarage').click(), 300); }
 if (qs.get('free')) { startRace('free'); if (SIM) { keys['w'] = true; runSim(SIM); } if (qs.get('drive')) { keys['w'] = true; setTimeout(() => { keys['w'] = false; }, Number(qs.get('drive')) * 1000); } }
 else if (qs.get('demo')) {
   ({ '2': $('btnDemo2'), '3': $('btnDemo3') }[qs.get('demo')] || $('btnDemo')).click();
