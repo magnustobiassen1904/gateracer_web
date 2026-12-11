@@ -323,3 +323,9 @@ viser seg verdt det.
   (70–150 %, huskes på enheten). Størrelsen er en CSS-faktor (--k) som også flytter dashbord og «← Tegn»; knappene er
   kappet til 20/24 % av skjermbredden så de ikke går utenfor på telefon. Testlenker: `?size=130&panel=1`.
   Skjermbilde (iPad 1180×740) sendt Magnus. Glidebryteren er ikke testet med finger på ekte iPad.
+- Tilbakemelding: styringen for følsom på berøring. På mobil/nettbrett er rattutslaget fra knappene nå 80 % og
+  opptrappingen roligere (dt*5 mot dt*9). Tastatur på PC er uendret.
+- Gyrostyring (valg «Styring: Knapper/Gyro» i ⚙-panelet): brettet holdes som et ratt. Leser tyngdekraften
+  (devicemotion), regner om etter skjermretning, full sving ved 28°, 2° dødsone. Midten settes der brettet holdes når
+  Gyro velges, og kan nullstilles. iOS spør om tilgang til bevegelsessensor (ved valg, og ved første trykk etter
+  omlasting). ◀ ▶ skjules når gyro er aktiv. Ikke testet på ekte enhet: retning og følsomhet må sjekkes på iPaden.

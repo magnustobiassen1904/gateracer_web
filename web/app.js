@@ -1021,6 +1021,43 @@ $('tSame').addEventListener('click', () => { touchSplit = false; store.set('touc
 $('tSplit').addEventListener('click', () => { touchSplit = true; store.set('touchSplit', true); applyTouchSettings(); });
 $('tSize').addEventListener('input', e => { touchSize = Number(e.target.value); store.set('touchSize', touchSize); applyTouchSettings(); });
 if (qs.get('panel')) $('tPanel').classList.add('open');
+
+// Gyrostyring: iPaden/telefonen holdes som et ratt. Vi leser tyngdekraften (devicemotion), regner den om til skjermens
+// retning (stående/liggende) og bruker vinkelen som rattutslag. Full sving ved 28°, 2° dødsone rundt midten.
+// iOS krever at brukeren gir tillatelse med et trykk, derfor spørres det når «Gyro» velges.
+let gyroPref = store.get('gyroOn', false), gyroRoll = null, gyroZero = store.get('gyroZero', null), gyroSt = 0;
+const GYRO_FULL = 28, GYRO_DEAD = 2;
+const onMotion = e => {
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  const ang = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * Math.PI / 180;
+  const sx = g.x * Math.cos(ang) - g.y * Math.sin(ang), sy = g.x * Math.sin(ang) + g.y * Math.cos(ang);
+  gyroRoll = Math.atan2(sx, sy) * 180 / Math.PI;
+  if (gyroZero == null) { gyroZero = gyroRoll; store.set('gyroZero', gyroZero); }   // første måling = midten (tåler også at iOS og Android har motsatt fortegn)
+  let d = gyroRoll - gyroZero; d = ((d + 540) % 360) - 180;
+  const m = Math.max(0, Math.abs(d) - GYRO_DEAD);
+  gyroSt = clamp(Math.sign(d) * m / (GYRO_FULL - GYRO_DEAD), -1, 1);
+  if (gyroPref) document.body.classList.add('gyro');
+};
+let motionOn = false;
+const startMotion = async () => {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) { if (await DeviceMotionEvent.requestPermission() !== 'granted') throw 0; } }
+  catch { $('tGyroInfo').textContent = 'Fikk ikke tilgang til bevegelsessensor'; return false; }
+  if (!motionOn) { window.addEventListener('devicemotion', onMotion); motionOn = true; }
+  return true;
+};
+const applySteerMode = () => {
+  $('tBtnSteer').classList.toggle('on', !gyroPref); $('tGyro').classList.toggle('on', gyroPref);
+  $('tGyroRow').style.display = gyroPref ? 'flex' : 'none';
+  if (!gyroPref) document.body.classList.remove('gyro');
+  else if (gyroRoll != null) document.body.classList.add('gyro');
+  releaseAll();
+};
+$('tBtnSteer').addEventListener('click', () => { gyroPref = false; store.set('gyroOn', false); applySteerMode(); });
+$('tGyro').addEventListener('click', async () => { gyroPref = true; store.set('gyroOn', true); applySteerMode(); gyroZero = null; if (await startMotion()) $('tGyroInfo').textContent = 'Midten settes der du holder brettet nå'; });
+$('tGyroZero').addEventListener('click', () => { if (gyroRoll != null) { gyroZero = gyroRoll; store.set('gyroZero', gyroZero); $('tGyroInfo').textContent = 'Midten er satt'; } });
+applySteerMode();
+// gyro valgt fra før: iOS må få tillatelse på nytt etter omlasting, så vi spør ved første trykk på skjermen
+if (gyroPref) { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) document.addEventListener('touchend', startMotion, { once: true }); else startMotion(); }
 if (MOBILE) { $('touch').style.display = 'flex'; document.body.classList.add('mobile'); }
 
 // ------------------------------------------------------------------ startlys
@@ -1190,6 +1227,8 @@ function step(dt) {
   const locked = lights.phase === 'fill' || lights.phase === 'hold';
   let th = (keys['arrowup'] || keys['w'] ? 1 : 0) - (keys['arrowdown'] || keys['s'] ? 1 : 0);
   let st = (keys['arrowleft'] || keys['a'] ? 1 : 0) - (keys['arrowright'] || keys['d'] ? 1 : 0);
+  if (gyroPref && gyroRoll != null && !st) st = gyroSt;
+  else if (MOBILE) st *= 0.8;                            // berøringsknapper: litt mindre rattutslag (tilbakemelding: for følsomt)
   if (AUTO && track) {                                   // testautopilot (bare med ?auto=)
     const here = nearestTrack(car.x, car.y, ti, car.hdg);
     if (here.i >= 0) {
@@ -1221,7 +1260,7 @@ function step(dt) {
   v = clamp(v, -P.vmax * 0.18, P.vmax);
   const sp = Math.abs(v);
   const maxSteer = (onRoad ? P.grip : P.grip * 0.72) / (1 + sp / P.fall);
-  car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * 9);
+  car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * (MOBILE ? 5 : 9));   // roligere opptrapping på berøring/gyro
   car.hdg += (v / P.wb) * Math.tan(car.steer) * dt * (brake && sp > 5 ? 1.5 : 1);
   const cs = Math.cos(car.hdg), sn = Math.sin(car.hdg);
   const nx = car.x + cs * v * dt, ny = car.y + sn * v * dt;

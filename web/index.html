@@ -147,7 +147,7 @@
   #tLayout { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 68px); width: 44px; height: 44px; font-size: 17px; pointer-events: auto; }
   #tPanel { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 124px); display: none; flex-direction: column; gap: 10px;
     width: 260px; padding: 14px 16px; border-radius: 14px; background: rgba(10,12,22,.92); border: 1px solid #3c4266; pointer-events: auto; touch-action: auto; font-size: 14px; }
-  #tPanel.open { display: flex; } #tPanel .seg { display: flex; gap: 6px; } #tPanel .seg button { flex: 1; padding: 10px; font-size: 15px; }
+  #tPanel.open { display: flex; } body.gyro #tLeft, body.gyro #tRight { display: none; } #tPanel .seg { display: flex; gap: 6px; } #tPanel .seg button { flex: 1; padding: 10px; font-size: 15px; }
   #tPanel .seg button.on { background: #e0333a; border-color: #e0333a; } #tPanel input[type=range] { width: 100%; box-sizing: border-box; margin: 0; padding: 0; height: 34px; accent-color: #e0333a; }
   .tb.down { background: #e0333a; } #tGas.down { background: #2fa34a; }
   #credit { position: fixed; right: 10px; bottom: 4px; font-size: 11px; color: #6c7290; z-index: 5; pointer-events: none; }
@@ -304,6 +304,9 @@
     <div id="tPanel">
       <div>Knappeoppsett</div>
       <div class="seg"><button id="tSame">Samlet</button><button id="tSplit">Delt</button></div>
+      <div>Styring</div>
+      <div class="seg"><button id="tBtnSteer">Knapper</button><button id="tGyro">Gyro</button></div>
+      <div id="tGyroRow" style="display:none; gap:6px; align-items:center"><button id="tGyroZero" style="flex:1; padding:10px">Nullstill midten</button><span id="tGyroInfo" style="font-size:12px; color:#aab0c8"></span></div>
       <div>Knappestørrelse: <b id="tSizeV">100 %</b></div>
       <input type="range" id="tSize" min="70" max="150" step="5" value="100">
     </div>
