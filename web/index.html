@@ -177,6 +177,11 @@
     width: 260px; padding: 14px 16px; border-radius: 14px; background: rgba(10,12,22,.92); border: 1px solid #3c4266; pointer-events: auto; touch-action: auto; font-size: 14px; }
   #tPanel.open { display: flex; } body.gyro #tLeft, body.gyro #tRight { display: none; } #tPanel .seg { display: flex; gap: 6px; } #tPanel .seg button { flex: 1; padding: 10px; font-size: 15px; }
   #tPanel .seg button.on { background: #e0333a; border-color: #e0333a; } #tPanel input[type=range] { width: 100%; box-sizing: border-box; margin: 0; padding: 0; height: 34px; accent-color: #e0333a; }
+  #tJump, #tBoost { position: absolute; bottom: calc(var(--pad-b) + var(--sg) + 14px); width: calc(var(--s) * 0.8); height: calc(var(--s) * 0.8); font-size: calc(var(--s) * 0.34); pointer-events: auto; }
+  #tJump { right: calc(max(10px, env(safe-area-inset-right)) + 54px); border-color: #6fc6ff; }
+  #tBoost { right: calc(max(10px, env(safe-area-inset-right)) + 62px + var(--s) * 0.8); border-color: #ff8a1f; }
+  #tBoost.down { background: #ff8a1f; }
+  #boostWrap { width: 100%; height: 6px; border-radius: 3px; background: #22284a; overflow: hidden; } #boostBar { height: 100%; width: 100%; background: linear-gradient(90deg, #ff8a1f, #ffd21f); }
   .tb.down { background: #e0333a; } #tGas.down { background: #2fa34a; }
   #credit { position: fixed; right: 10px; bottom: 4px; font-size: 11px; color: #6c7290; z-index: 5; pointer-events: none; }
   body.mobile #keys { display: none; } body.mobile #stats { display: none; }
@@ -191,6 +196,7 @@
     .tgrp { gap: 20px; }
     #tReset { width: 64px; height: 64px; font-size: 22px; right: max(20px, env(safe-area-inset-right)); }
     #tPanel { bottom: calc(var(--pad-b) + var(--sg) + 168px); right: max(20px, env(safe-area-inset-right)); }
+    #tJump { right: calc(max(20px, env(safe-area-inset-right)) + 76px); } #tBoost { right: calc(max(20px, env(safe-area-inset-right)) + 88px + var(--s) * 0.8); }
     #tLayout { width: 64px; height: 64px; font-size: 24px; right: max(20px, env(safe-area-inset-right)); bottom: calc(var(--pad-b) + var(--sg) + 92px); }
     body.mobile #btnBackM { bottom: calc(var(--pb) + var(--sgk) + 14px) !important; }
     @media (max-aspect-ratio: 3/2) { body.mobile #dash { bottom: calc(var(--pb) + var(--sgk) + 12px); } }
@@ -324,6 +330,7 @@
   <div id="streaks"></div>
   <div id="dash">
     <div id="revs"></div>
+    <div id="boostWrap" title="Boost"><div id="boostBar"></div></div>
     <div id="dashbox">
       <div id="gear">N</div>
       <div id="spdbox"><div id="spd">0</div><div class="u">km/h</div></div>
@@ -331,12 +338,13 @@
     </div>
   </div>
   <div id="lights"></div>
-  <div id="keys">Piltaster / WASD kjører · mellomrom = håndbrekk · R = ny start · G = garasje</div>
+  <div id="keys">Piltaster / WASD kjører · mellomrom = håndbrekk · Shift = boost · J = hopp · R = ny start · G = garasje</div>
   <div id="msg"></div>
   <div id="touch">
     <div class="tgrp"><button class="tb" id="tLeft">◀</button><button class="tb" id="tRight">▶</button></div>
     <div class="tgrp"><button class="tb" id="tBrake">▼</button><button class="tb" id="tGas">▲</button></div>
     <button class="tb" id="tReset" title="Ny start">R</button>
+    <button class="tb" id="tJump" title="Hopp">⤒</button><button class="tb" id="tBoost" title="Boost">⚡</button>
     <button class="tb" id="tLayout" title="Knappeinnstillinger">⚙</button>
     <div id="tPanel">
       <div>Knappeoppsett</div>

@@ -353,6 +353,11 @@ const VEHICLES = [
   { id: 'sander',    name: 'Sander Racer',      kind: 'sander',    top: 345, acc: 118, grip: 58, brake: 48, mass: 85,  wb: 2.8, fall: 32, off: 2.4, lean: 0 },
   { id: 'odne',      name: 'Quick-Odne',        kind: 'odne',      top: 150, acc: 105, grip: 85, brake: 40, mass: 40,  wb: 1.4, fall: 16, off: 1.6, lean: 0 },
   { id: 'iver',      name: 'Iver-gigante',      kind: 'iver',      top: 170, acc: 75,  grip: 40, brake: 20, mass: 200, wb: 3.4, fall: 14, off: 0.3, lean: 0, camH: 1.4 },
+  // morobiler
+  { id: 'kurv',   name: 'Handlekurv',   kind: 'kurv',   top: 70,  acc: 62, grip: 72, brake: 26, mass: 35,  wb: 1.2, fall: 12, off: 1.4, lean: 0 },
+  { id: 'sofa',   name: 'Sofaen',       kind: 'sofa',   top: 115, acc: 52, grip: 40, brake: 18, mass: 150, wb: 2.0, fall: 14, off: 1.0, lean: 0 },
+  { id: 'badekar', name: 'Badekaret',   kind: 'badekar', top: 135, acc: 70, grip: 36, brake: 20, mass: 170, wb: 1.9, fall: 14, off: 0.8, lean: 0 },
+  { id: 'klipper', name: 'Gressklipperen', kind: 'klipper', top: 95, acc: 56, grip: 60, brake: 26, mass: 110, wb: 1.6, fall: 14, off: 0.4, lean: 0 },
   { id: 'bike',  name: 'Sykkel',       kind: 'bike',  top: 45,  acc: 27,  grip: 82, brake: 12, mass: 25,  wb: 1.1, fall: 11, off: 0.6, lean: 0.5 },
 ];
 const SL = [['Top', 'top'], ['Acc', 'acc'], ['Grip', 'grip'], ['Brake', 'brake'], ['Mass', 'mass']];
@@ -709,6 +714,60 @@ function buildVehicle(kind, ghost) {
     for (const z of [0.7, 0.25, -0.25, -0.7]) add(box(0.12, 0.14, 0.2), 0xfff3cf, 0.4, 2.62, z);   // lysbøyle på taket
     add(box(4.04, 0.12, 2.14), GR, 0, 1.36, 0);                             // grønn stripe nede
     const sgn = nameSign('IVER-GIGANTE', '#39e07a', '#2a1150'); sgn.scale.set(1.3, 1.3, 1); sgn.position.set(-2.02, 1.7, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'kurv') {             // Handlekurv: metallkurv på fire små hjul, sjåføren sitter oppi
+    const MET = 0xc8ccd6, RED = 0xe0333a;
+    for (const [x, z] of [[0.65, 0.36], [0.65, -0.36], [-0.6, 0.4], [-0.6, -0.4]]) wheel(g, 0.1, 0.06, x, z, 0x888888);
+    for (const [x, z] of [[0.65, 0.36], [0.65, -0.36], [-0.6, 0.4], [-0.6, -0.4]]) add(box(0.04, 0.22, 0.04), MET, x, 0.28, z);
+    add(box(1.4, 0.04, 0.78), MET, 0, 0.38, 0);                             // bunnramme
+    add(box(1.5, 0.04, 0.86), MET, 0.05, 0.48, 0);                          // bunn i kurven
+    for (let i = 0; i <= 7; i++) { const x = -0.7 + i * 0.21; add(box(0.03, 0.62, 0.03), MET, x, 0.8, 0.45); add(box(0.03, 0.62, 0.03), MET, x, 0.8, -0.45); }   // sidegitter
+    for (let i = 0; i <= 4; i++) { const z = -0.45 + i * 0.225; add(box(0.03, 0.62, 0.03), MET, 0.8, 0.8, z); add(box(0.03, 0.62, 0.03), MET, -0.7, 0.8, z); }   // endegitter
+    for (const y of [0.62, 0.84, 1.1]) { add(box(1.52, 0.03, 0.03), MET, 0.05, y, 0.45); add(box(1.52, 0.03, 0.03), MET, 0.05, y, -0.45); add(box(0.03, 0.03, 0.92), MET, 0.8, y, 0); add(box(0.03, 0.03, 0.92), MET, -0.7, y, 0); }
+    add(box(0.06, 0.06, 0.95), RED, -0.95, 1.2, 0);                         // håndtak
+    for (const z of [0.42, -0.42]) add(box(0.28, 0.04, 0.04), MET, -0.82, 1.16, z);
+    add(box(0.42, 0.5, 0.42), 0x2c6be0, -0.1, 1.05, 0);                     // sjåfør
+    add(new THREE.SphereGeometry(0.17, 10, 8), 0xffd14a, -0.1, 1.45, 0);
+    add(box(0.25, 0.18, 0.22), 0xf3c64a, 0.45, 0.6, 0.15); add(box(0.2, 0.22, 0.2), 0x7fcf5a, 0.5, 0.62, -0.18);   // varer
+  } else if (kind === 'sofa') {             // Sofaen: rød fløyelssofa på hjul med puter
+    const VEL = 0xb3263a, LEG = 0x5a3b26;
+    for (const [x, z] of [[0.8, 0.85], [0.8, -0.85], [-0.8, 0.85], [-0.8, -0.85]]) wheel(g, 0.22, 0.14, x, z, 0xd9b26a);
+    add(box(2.0, 0.3, 1.0), LEG, 0, 0.36, 0);                               // ramme
+    add(box(2.1, 0.32, 1.1), VEL, 0, 0.66, 0);                              // sete
+    add(box(0.25, 0.75, 1.9), VEL, -0.62, 1.05, 0);                         // rygg (bak)
+    add(box(1.3, 0.45, 0.22), VEL, -0.05, 0.95, 0.95); add(box(1.3, 0.45, 0.22), VEL, -0.05, 0.95, -0.95);   // armlener
+    for (const z of [0.45, -0.45]) add(box(0.7, 0.14, 0.8), 0xd84a5c, 0.05, 0.88, z);   // puter
+    add(box(0.42, 0.55, 0.4), 0x2fa34a, 0.0, 1.22, 0.4);                    // sjåfør
+    add(new THREE.SphereGeometry(0.17, 10, 8), 0xf2c744, 0.0, 1.66, 0.4);
+    add(box(0.3, 0.3, 0.1), 0x3b6fd8, 0.3, 1.1, -0.45);                     // pute med mønster
+  } else if (kind === 'badekar') {          // Badekaret: hvitt badekar med vann, badeand og dusj
+    const WH = 0xf4f6fa;
+    for (const [x, z] of [[0.85, 0.55], [0.85, -0.55], [-0.85, 0.55], [-0.85, -0.55]]) wheel(g, 0.25, 0.16, x, z, 0xd9b26a);
+    add(box(2.2, 0.2, 1.0), WH, 0, 0.5, 0);                                 // bunn
+    add(box(2.3, 0.55, 0.1), WH, 0, 0.82, 0.52); add(box(2.3, 0.55, 0.1), WH, 0, 0.82, -0.52);
+    add(box(0.12, 0.55, 1.1), WH, 1.12, 0.82, 0); add(box(0.12, 0.7, 1.1), WH, -1.12, 0.9, 0);
+    add(box(2.15, 0.04, 0.95), 0x6fc6ff, 0, 0.98, 0);                       // vann
+    add(box(0.12, 0.9, 0.08), 0xb8bcc8, -1.12, 1.5, 0.4); add(box(0.4, 0.06, 0.08), 0xb8bcc8, -0.95, 1.95, 0.4);   // dusjrør
+    add(new THREE.CylinderGeometry(0.1, 0.14, 0.08, 10), 0xb8bcc8, -0.75, 1.9, 0.4);
+    add(box(0.42, 0.5, 0.42), 0xffffff, -0.3, 1.15, 0);                     // sjåfør i badekåpe
+    add(new THREE.SphereGeometry(0.17, 10, 8), 0xe8c4a0, -0.3, 1.55, 0);
+    add(box(0.22, 0.14, 0.3), 0xffffff, -0.3, 1.74, 0);                     // dusjhette
+    add(new THREE.SphereGeometry(0.12, 10, 8), 0xffd21f, 0.6, 1.08, -0.2);  // badeand
+    add(new THREE.SphereGeometry(0.08, 10, 8), 0xffd21f, 0.7, 1.22, -0.2);
+    add(box(0.08, 0.04, 0.06), 0xff8a1f, 0.79, 1.21, -0.2);
+  } else if (kind === 'klipper') {          // Gressklipperen: sitteklipper, grønn med gult sete
+    const GRN = 0x2e8b3a, YEL = 0xffd21f;
+    wheel(g, 0.24, 0.16, 0.8, 0.5, YEL); wheel(g, 0.24, 0.16, 0.8, -0.5, YEL);
+    wheel(g, 0.4, 0.28, -0.7, 0.6, YEL); wheel(g, 0.4, 0.28, -0.7, -0.6, YEL);
+    add(box(1.9, 0.28, 0.9), GRN, 0.05, 0.55, 0);                           // karosseri
+    add(box(0.8, 0.32, 0.86), GRN, 0.6, 0.8, 0);                            // motorpanser
+    add(box(1.0, 0.12, 1.3), 0x3a3d46, 0.05, 0.28, 0);                      // klippeaggregat
+    add(box(0.5, 0.12, 0.6), YEL, -0.45, 0.78, 0); add(box(0.12, 0.5, 0.6), YEL, -0.7, 1.0, 0);   // sete
+    add(box(0.08, 0.5, 0.08), 0x2a2c34, 0.2, 1.0, 0);                       // rattstamme
+    const sw = add(new THREE.TorusGeometry(0.18, 0.03, 6, 14), 0x2a2c34, 0.15, 1.25, 0); sw.rotation.z = Math.PI / 2.6; sw.rotation.y = Math.PI / 2;
+    add(box(0.42, 0.5, 0.42), 0xe0333a, -0.4, 1.12, 0);                     // sjåfør
+    add(new THREE.SphereGeometry(0.17, 10, 8), 0xf2c744, -0.4, 1.52, 0);
+    add(box(0.5, 0.06, 0.5), 0xf2c744, -0.4, 1.66, 0);                      // stråhatt
+    add(box(0.3, 0.3, 0.3), 0x3a3d46, -1.0, 0.6, 0.35);                     // gresskasse
   } else { // bike
     wheel(g, 0.34, 0.06, 0.55, 0, 0xcfd4e2); wheel(g, 0.34, 0.06, -0.55, 0, 0xcfd4e2);
     add(box(1.0, 0.07, 0.07), 0x2fa34a, 0, 0.62, 0);
@@ -1136,7 +1195,7 @@ function drawMinimap() {
 }
 
 // ------------------------------------------------------------------ styring
-const car = { x: 0, y: 0, z: 0, hdg: 0, v: 0, steer: 0, dist: 0 };
+const car = { x: 0, y: 0, z: 0, hdg: 0, v: 0, steer: 0, dist: 0, jh: 0, jv: 0, boost: 1, jumpReq: false };
 const AUTO = qs.get('auto') ? Number(qs.get('auto')) : 0;
 const SIM = Number(qs.get('sim') || 0);
 let simT = 0;
@@ -1146,13 +1205,14 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); keys[k] = true;
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (k === 'r' && racing) resetCar();
+  if ((k === 'j' || k === 'e') && !e.repeat) car.jumpReq = true;
   if (k === 'g') $('btnGarage').click();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 // Berøringsknapper. På telefoner brukes touch-hendelser med preventDefault: da avbryter ikke iOS knappen ved langt
 // trykk (tekstmeny/forstørrelse), som ellers slipper gassen etter et halvt sekund. Mus og penn bruker pointer-hendelser.
 const HAS_TOUCH = 'ontouchstart' in window;
-for (const [id, key] of [['tLeft', 'arrowleft'], ['tRight', 'arrowright'], ['tGas', 'arrowup'], ['tBrake', 'arrowdown']]) {
+for (const [id, key] of [['tLeft', 'arrowleft'], ['tRight', 'arrowright'], ['tGas', 'arrowup'], ['tBrake', 'arrowdown'], ['tBoost', 'b']]) {
   const el = $(id), fingers = new Set();
   const press = () => { keys[key] = true; el.classList.add('down'); };
   const release = () => { if (fingers.size) return; keys[key] = false; el.classList.remove('down'); };
@@ -1165,10 +1225,12 @@ for (const [id, key] of [['tLeft', 'arrowleft'], ['tRight', 'arrowright'], ['tGa
   el.addEventListener('pointerup', pUp); el.addEventListener('pointercancel', pUp);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
+$('tJump').addEventListener('touchstart', e => { e.preventDefault(); car.jumpReq = true; $('tJump').classList.add('down'); setTimeout(() => $('tJump').classList.remove('down'), 150); }, { passive: false });
+$('tJump').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerType === 'touch') return; e.preventDefault(); car.jumpReq = true; });
 $('tReset').addEventListener('touchstart', e => { e.preventDefault(); if (racing) resetCar(); }, { passive: false });
 $('tReset').addEventListener('pointerdown', e => { if (HAS_TOUCH && e.pointerType === 'touch') return; e.preventDefault(); if (racing) resetCar(); });
 // slipp alle kjøretaster hvis appen mister fokus (telefonen låses, varsel dukker opp), så gassen ikke henger
-const releaseAll = () => { for (const k of ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' ']) keys[k] = false; document.querySelectorAll('.tb.down').forEach(b => b.classList.remove('down')); };
+const releaseAll = () => { for (const k of ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' ', 'b', 'shift']) keys[k] = false; document.querySelectorAll('.tb.down').forEach(b => b.classList.remove('down')); };
 window.addEventListener('blur', releaseAll); document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 // Knappeoppsett: «samlet» (◀ ▶ til venstre, ▼ ▲ til høyre) eller «delt» (◀ ▼ til venstre, ▲ ▶ til høyre, styring ytterst).
 const applyTouchLayout = split => {
@@ -1311,7 +1373,7 @@ let secTimes = [], secStart = 0, secIdx = 0, secDelta = [], secNew = [], freeSta
 function resetCar() {
   if (mode === 'free' && freeStart) { car.x = freeStart.x; car.y = freeStart.y; car.hdg = freeStart.hdg; }
   else { const p0 = track.pts[0], p1 = track.pts[Math.min(4, track.n - 1)]; car.x = p0[0]; car.y = p0[1]; car.hdg = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); }
-  car.v = 0; car.steer = 0; car.dist = 0; car.blockT = 0; ti = mode === 'race' ? 0 : -1;
+  car.v = 0; car.steer = 0; car.dist = 0; car.blockT = 0; car.jh = 0; car.jv = 0; car.boost = 1; ti = mode === 'race' ? 0 : -1;
   car.z = terrainZ(car.x, car.y) + 0.18;
   camera.position.copy(V(car.x - Math.cos(car.hdg) * 11, car.y - Math.sin(car.hdg) * 11, car.z + 4));
   lapStart = secStart = NOW(); secTimes = []; secDelta = []; secNew = []; secIdx = 0; finished = false;
@@ -1337,7 +1399,7 @@ function rescue() {
     }
     if (bs) { car.x = bs[0] + (bs[2] - bs[0]) * bt; car.y = bs[1] + (bs[3] - bs[1]) * bt; car.hdg = Math.atan2(bs[3] - bs[1], bs[2] - bs[0]); }
   }
-  car.v = 0; car.steer = 0; car.blockT = 0;
+  car.v = 0; car.steer = 0; car.blockT = 0; car.jh = 0; car.jv = 0;
   car.z = terrainZ(car.x, car.y) + 0.18;
   showMsg('Tilbake på veien', 1200);
 }
@@ -1425,11 +1487,18 @@ function step(dt) {
   const onRoad = mode === 'free' ? true : (onTrack || paved);
   car.paved = paved;
   let v = car.v;
+  // boost (Shift / ⚡): ekstra kraft og høyere toppfart så lenge måleren har noe igjen; fylles sakte opp igjen
+  const boosting = (keys['shift'] || keys['b']) && car.boost > 0.02 && !locked && th >= 0;
+  if (boosting) { car.boost = Math.max(0, car.boost - dt * 0.35); v += P.acc * 1.3 * dt; }
+  else car.boost = Math.min(1, car.boost + dt * 0.1);
+  // hopp (J / ⤒): bare fra bakken
+  if (car.jumpReq && car.jh <= 0 && !locked) { car.jv = 6.5; car.jh = 0.01; }
+  car.jumpReq = false;
   if (th > 0) v += (v < -0.2 ? P.brake : P.acc * (1 - Math.abs(v) / P.vmax)) * dt;
   else if (th < 0) v -= (v > 0.5 ? P.brake : P.acc * 0.35) * dt;
   const drag = v * v * 0.0035 + 0.9 + (onRoad ? 0 : Math.abs(v) * 0.5 * P.off + 2 * P.off) + (brake ? P.brake * 0.8 : 0);
   v -= Math.sign(v) * Math.min(Math.abs(v), drag * dt);
-  v = clamp(v, -P.vmax * 0.18, P.vmax);
+  v = clamp(v, -P.vmax * 0.18, P.vmax * (boosting ? 1.35 : 1));
   const sp = Math.abs(v);
   const maxSteer = (onRoad ? P.grip : P.grip * 0.72) / (1 + sp / P.fall);
   car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * 5);   // roligere opptrapping (var 9)
@@ -1458,7 +1527,10 @@ function step(dt) {
   if (car.blockT > 1.2) { rescue(); v = 0; }
   car.v = v;
   // bilen følger bakken hele tiden, uansett hvor ulendt det er
-  car.z = terrainZ(car.x, car.y) + 0.18;
+  if (car.jh > 0) { car.jv -= 19 * dt; car.jh += car.jv * dt; if (car.jh <= 0) { car.jh = 0; car.jv = 0; for (let i = 0; i < 4; i++) puff(car.x + (Math.random() - 0.5) * 2, car.y + (Math.random() - 0.5) * 2, 0xd8d0c4); } }
+  car.z = terrainZ(car.x, car.y) + 0.18 + car.jh;
+  if (boosting && Math.random() < dt * 50) puff(car.x - cs * 2.2, car.y - sn * 2.2, Math.random() < 0.5 ? 0xff8a1f : 0xffd21f);
+  const bb = $('boostBar'); if (bb) bb.style.width = Math.round(car.boost * 100) + '%';
   // sektorer og mål
   if (mode === 'race' && lights.phase === 'go' && nt.i >= 0 && !finished) {
     const now = NOW(), n = track.n, p = nt.i, [s1, s2] = track.sectors;
@@ -1481,7 +1553,7 @@ function step(dt) {
   const zf = terrainZ(car.x + cs * 2, car.y + sn * 2), zb = terrainZ(car.x - cs * 2, car.y - sn * 2), zl = terrainZ(car.x - sn, car.y + cs), zr = terrainZ(car.x + sn, car.y - cs);
   carGroup.position.set(car.x, car.z, -car.y);
   const lean = P.lean ? -car.steer * P.lean * clamp(sp / 14, 0, 1.6) : 0;
-  carGroup.rotation.set(Math.atan2(zr - zl, 2) + lean, car.hdg, Math.atan2(zf - zb, 4), 'YZX');
+  carGroup.rotation.set(Math.atan2(zr - zl, 2) + lean, car.hdg, Math.atan2(zf - zb, 4) + (car.jh > 0 ? clamp(car.jv * 0.03, -0.25, 0.25) : 0), 'YZX');
   // røyk: låste hjul, gress og luft
   if ((brake && sp > 6) || (th < 0 && sp > 20) || (!paved && !onTrack && sp > 14)) {
     const col = paved || onTrack ? 0xe8e8e8 : 0xbfae8e;
@@ -1693,5 +1765,7 @@ else if (qs.get('demo')) {
     const wait = Number(qs.get('wait') || 0) * 1000;
     if (qs.get('drive')) setTimeout(() => { keys['w'] = true; setTimeout(() => { keys['w'] = false; }, Number(qs.get('drive')) * 1000); }, wait);
     if (qs.get('steer')) keys[qs.get('steer') === 'l' ? 'arrowleft' : 'arrowright'] = true;
+    if (qs.get('boost')) setTimeout(() => { keys['shift'] = true; }, wait);                                   // testlenke: boost fra start
+    if (qs.get('jumpat')) setTimeout(() => { car.jumpReq = true; }, wait + Number(qs.get('jumpat')) * 1000);   // testlenke: hopp etter n sek
   }
 }

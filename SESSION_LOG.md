@@ -341,3 +341,8 @@ viser seg verdt det.
   Bla med pilene, piltastene, sveip på bilen eller trykk på et kort; Velg/Enter tar bilen i bruk, Esc lukker.
   «Tilpass» åpner de gamle spakene. Egen renderer, så den virker også midt i et løp. Testlenke: `?garage=1&veh=iver`.
   Inspirert av sjangerens oppsett (bla og se stats), men egen design og farger.
+- Morobiler: Handlekurv, Sofaen, Badekaret (med badeand og dusj) og Gressklipperen, alle i bilvalget.
+- Hopp og boost. Hopp: J/E eller ⤒-knappen (ca. 1,1 m høyt, 0,7 s i lufta, bare fra bakken, støvsky ved landing).
+  Boost: Shift/B eller ⚡ (holdes inne): ekstra kraft og 35 % høyere toppfart, tømmer en måler på ca. 3 s som fylles
+  på ca. 10 s; flammer bak bilen og en oransje målerstripe over fartsmåleren. Hopp gir ikke sprang over hus
+  (kollisjon med bygg gjelder fortsatt). Testlenker: `?demo=1&veh=kurv&boost=1&jumpat=3`.
