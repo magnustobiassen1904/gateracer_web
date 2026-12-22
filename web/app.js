@@ -353,6 +353,8 @@ const VEHICLES = [
   { id: 'sander',    name: 'Sander Racer',      kind: 'sander',    top: 345, acc: 118, grip: 58, brake: 48, mass: 85,  wb: 2.8, fall: 32, off: 2.4, lean: 0 },
   { id: 'odne',      name: 'Quick-Odne',        kind: 'odne',      top: 150, acc: 105, grip: 85, brake: 40, mass: 40,  wb: 1.4, fall: 16, off: 1.6, lean: 0 },
   { id: 'iver',      name: 'Iver-gigante',      kind: 'iver',      top: 170, acc: 75,  grip: 40, brake: 20, mass: 200, wb: 3.4, fall: 14, off: 0.3, lean: 0, camH: 1.4 },
+  { id: 'august',    name: 'August Rally',      kind: 'august',    top: 240, acc: 110, grip: 64, brake: 36, mass: 95,  wb: 2.5, fall: 24, off: 0.7, lean: 0 },
+  { id: 'ida',       name: 'Ida Lyn',           kind: 'ida',       top: 260, acc: 135, grip: 60, brake: 40, mass: 105, wb: 2.6, fall: 26, off: 1.5, lean: 0 },
   // morobiler
   { id: 'kurv',   name: 'Handlekurv',   kind: 'kurv',   top: 70,  acc: 62, grip: 72, brake: 26, mass: 35,  wb: 1.2, fall: 12, off: 1.4, lean: 0 },
   { id: 'sofa',   name: 'Sofaen',       kind: 'sofa',   top: 115, acc: 52, grip: 40, brake: 18, mass: 150, wb: 2.0, fall: 14, off: 1.0, lean: 0 },
@@ -715,6 +717,33 @@ function buildVehicle(kind, ghost) {
     for (const z of [0.7, 0.25, -0.25, -0.7]) add(box(0.12, 0.14, 0.2), 0xfff3cf, 0.4, 2.62, z);   // lysbøyle på taket
     add(box(4.04, 0.12, 2.14), GR, 0, 1.36, 0);                             // grønn stripe nede
     const sgn = nameSign('IVER-GIGANTE', '#39e07a', '#2a1150'); sgn.scale.set(1.3, 1.3, 1); sgn.position.set(-2.02, 1.7, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'august') {          // August Rally: blå rallybil med hvite tall, takluke, lysrampe og gjørmesprut
+    const BLU = 0x1d4fd8, WH = 0xf4f6fb;
+    for (const [x, z] of [[1.35, 0.82], [1.35, -0.82], [-1.3, 0.82], [-1.3, -0.82]]) wheel(g, 0.38, 0.3, x, z, WH);
+    add(box(4.1, 0.6, 1.76), BLU, 0, 0.68, 0);                              // karosseri, høyt opphengt
+    add(box(2.0, 0.5, 1.6), BLU, -0.3, 1.2, 0);                             // kupé
+    add(box(1.85, 0.38, 1.64), 0x2a3346, -0.3, 1.18, 0);                    // vinduer
+    add(box(4.12, 0.06, 0.3), WH, 0, 0.99, 0);                              // hvit midtstripe
+    for (const z of [0.89, -0.89]) add(box(0.7, 0.42, 0.02), WH, -0.1, 0.72, z);   // hvite nummerfelt
+    add(box(0.5, 0.16, 0.5), 0x111318, -0.1, 1.5, 0);                       // takluke
+    add(box(0.12, 0.2, 1.4), 0x111318, 1.5, 1.08, 0);                       // lysrampe på panseret
+    for (const z of [0.5, 0.17, -0.17, -0.5]) add(box(0.08, 0.16, 0.22), 0xfff3cf, 1.57, 1.08, z);
+    add(box(0.5, 0.06, 1.7), BLU, -1.95, 1.42, 0);                          // takspoiler
+    for (const z of [0.95, -0.95]) add(box(0.04, 0.35, 0.5), 0x7a5a3a, -1.75, 0.45, z);   // sprutlapper
+    add(box(4.15, 0.18, 1.8), 0x8a6a4a, 0, 0.32, 0);                        // gjørme nederst
+    const sgn = nameSign('AUGUST RALLY', '#1d4fd8', '#f4f6fb'); sgn.position.set(-2.06, 0.75, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
+  } else if (kind === 'ida') {             // Ida Lyn: elektrisk sportsbil, korall med turkis lynstriper og lysstripe foran
+    const COR = 0xff6b5b, TQ = 0x22d3c5;
+    for (const [x, z] of [[1.4, 0.84], [1.4, -0.84], [-1.38, 0.86], [-1.38, -0.86]]) wheel(g, 0.36, 0.32, x, z, TQ);
+    add(box(4.4, 0.42, 1.86), COR, 0, 0.5, 0);                              // lavt karosseri
+    const hood = add(box(1.5, 0.18, 1.8), COR, 1.4, 0.76, 0); hood.rotation.z = -0.08;
+    add(box(2.2, 0.42, 1.62), 0x1e2533, -0.35, 0.92, 0);                    // glasstak
+    add(box(1.2, 0.2, 1.84), COR, -1.6, 0.78, 0);                           // bakparti
+    for (const z of [0.94, -0.94]) for (const [x, ry] of [[0.6, 0.5], [0.15, -0.5], [-0.3, 0.5]]) add(box(0.55, 0.06, 0.02), TQ, x, 0.55, z, ry);   // lynstriper på sidene
+    add(box(0.06, 0.06, 1.7), 0xe8fbff, 2.21, 0.62, 0);                     // lysstripe foran
+    add(box(0.06, 0.06, 1.8), 0xff3b3b, -2.21, 0.72, 0);                    // baklysstripe
+    add(box(0.4, 0.05, 1.7), TQ, -2.05, 0.92, 0);                           // liten vinge
+    const sgn = nameSign('IDA LYN', '#22d3c5', '#3a1020'); sgn.position.set(-2.21, 0.5, 0); sgn.rotation.y = -Math.PI / 2; g.add(sgn);
   } else if (kind === 'kurv') {             // Handlekurv: metallkurv på fire små hjul, sjåføren sitter oppi
     const MET = 0xc8ccd6, RED = 0xe0333a;
     for (const [x, z] of [[0.65, 0.36], [0.65, -0.36], [-0.6, 0.4], [-0.6, -0.4]]) wheel(g, 0.1, 0.06, x, z, 0x888888);
@@ -1496,10 +1525,10 @@ function step(dt) {
   if (car.jumpReq && car.jh <= 0 && !locked) { car.jv = 6.5; car.jh = 0.01; }
   car.jumpReq = false;
   if (th > 0) v += (v < -0.2 ? P.brake : P.acc * (1 - Math.abs(v) / P.vmax)) * dt;
-  else if (th < 0) v -= (v > 0.5 ? P.brake : P.acc * 0.35) * dt;
-  const drag = v * v * 0.0035 + 0.9 + (onRoad ? 0 : Math.abs(v) * 0.5 * P.off + 2 * P.off) + (brake ? P.brake * 0.8 : 0);
+  else if (th < 0) v -= (v > 0.5 ? P.brake : Math.max(P.acc * 0.6, 5)) * dt;   // rygging: raskere enn før (var 0,35 × akselerasjon)
+  const drag = v * v * 0.0035 + 0.9 + (onRoad || v < 0 ? 0 : Math.abs(v) * 0.5 * P.off + 2 * P.off) + (brake ? P.brake * 0.8 : 0);
   v -= Math.sign(v) * Math.min(Math.abs(v), drag * dt);
-  v = clamp(v, -P.vmax * 0.18, P.vmax * (boosting ? 1.35 : 1));
+  v = clamp(v, -clamp(P.vmax * 0.3, 30 / 3.6, 60 / 3.6), P.vmax * (boosting ? 1.35 : 1));   // ryggefart: 30 % av toppfart, 30–60 km/t (var 18 %, og treg akselerasjon)
   const sp = Math.abs(v);
   const maxSteer = (onRoad ? P.grip : P.grip * 0.72) / (1 + sp / P.fall);
   car.steer += (st * maxSteer - car.steer) * Math.min(1, dt * 5);   // roligere opptrapping (var 9)

@@ -347,3 +347,8 @@ viser seg verdt det.
   på ca. 10 s; flammer bak bilen og en oransje målerstripe over fartsmåleren. Hopp gir ikke sprang over hus
   (kollisjon med bygg gjelder fortsatt). Testlenker: `?demo=1&veh=kurv&boost=1&jumpat=3`.
 - Toppmeny på mobil/iPad under løpet (Magnus fant ikke Garasje-knappen på mobil – toppbaren skjules i løpet på mobil, så den fantes bare som G-tast): ny meny øverst i midten med ← Tegn, Garasje, ☀︎ (vær og sikt) og ⚙ (knappeinnstillinger). ⚙-panelet åpner seg nå under menyen. Styreknappene nederst er urørt. I stående format legger menyen seg under rundetid/minikart. Testet med skjermbilder på telefon liggende, iPad og med panelet åpent.
+
+## 2026-12-22 – Biler til August og Ida, raskere rygging
+- To nye biler i garasjen: **August Rally** (blå rallybil med lysrampe, takluke og gjørme; godt veigrep og lite straff utenfor asfalt) og **Ida Lyn** (korall elbil med turkise lynstriper; nest best akselerasjon). Testlenker: `?garage=1&veh=august`, `?garage=1&veh=ida`. Sjekket med skjermbilde i bilvalget, ingen feil i konsollen.
+- Rygging (Magnus: «går for sakte når man kjører race»): ryggeakselerasjon 0,35 → 0,6 × akselerasjon (minst 5 m/s²), ryggefart 18 % → 30 % av toppfart, mellom 30 og 60 km/t, og ingen terrengstraff når man rygger (i race regnes alt utenfor løypa som terreng og bremset ryggingen ekstra). Ikke prøvekjørt med tastatur i testen; Magnus sjekker i spillet.
+- Danmark (spørsmål): OSM virker, men danske laserdata (Dataforsyningen/Datafordeler) krever gratis nøkkel – testet, svarer 401/403 uten. Venter på Magnus.
