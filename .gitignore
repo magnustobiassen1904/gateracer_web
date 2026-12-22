@@ -7,3 +7,6 @@ bilder/
 
 # Snarvei til prosjektets iCloud-mappe (filer som ikke er kode)
 filer/
+
+# hemmeligheter
+.env
