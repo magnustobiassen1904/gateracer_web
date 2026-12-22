@@ -3,6 +3,7 @@
 // Lys og tåke følger solhøyden, så soloppgang, solnedgang og natt får riktig stemning også på bakken.
 // Regn og snø er partikler som følger kameraet.
 import * as THREE from 'three';
+import { U } from './looks.js';
 
 export const DISTANCES = [
   { id: 'kort', name: 'Kort', km: 1.6 },
@@ -61,7 +62,7 @@ const SKY_FS = `
 precision highp float;
 varying vec3 vDir;
 uniform vec3 uZen, uHor, uGlow, uSunDir, uSunCol, uMoonDir, uFogCol;
-uniform float uTime, uCloud, uDark, uNight, uAurora, uFogSky;
+uniform float uTime, uCloud, uDark, uNight, uAurora, uFogSky, uLin;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -104,13 +105,16 @@ void main() {
     vec2 cp = d.xz / (d.y + 0.12) * 1.4 + vec2(uTime * 0.012, uTime * 0.004);
     float n = fbm(cp);
     float c = smoothstep(1.0 - uCloud * 0.95 - 0.2, 1.0 - uCloud * 0.95 + 0.25, n + uCloud * 0.35);
-    float lit = 0.75 + 0.25 * pow(sd, 3.0);
+    // tykkelse mot sola gir lyse kanter og grå undersider
+    float th = fbm(cp + normalize(uSunDir.xz + 0.001) * 0.16);
+    float lit = (0.75 + 0.25 * pow(sd, 3.0)) * mix(1.12, 0.74, smoothstep(0.35, 0.85, n * 0.5 + th * 0.5) * c);
     vec3 cc = mix(uHor * 1.08 + uGlow * pow(sd, 4.0) * 0.35, uZen * 0.5 + uHor * 0.35, uDark) * lit;
     cc = mix(cc, cc * 0.55, uDark * smoothstep(0.4, 1.0, n));
     col = mix(col, cc, c * smoothstep(0.0, 0.12, d.y) * 0.95);
   }
   col = mix(col, uHor, smoothstep(0.12, -0.02, d.y) * 0.85);   // horisonten glir over i tåka
   col = mix(col, uFogCol, uFogSky);
+  if (uLin > 0.5) col = pow(max(col, 0.0), vec3(2.2));      // til speilinger i bilen
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -118,7 +122,7 @@ export function createAtmosphere({ scene, renderer, camera, sun, hemi, mobile, l
   const uni = {
     uZen: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() },
     uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Vector3(1, 1, 1) }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
-    uFogCol: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCloud: { value: 0 }, uDark: { value: 0 }, uNight: { value: 0 }, uAurora: { value: 0 }, uFogSky: { value: 0 },
+    uFogCol: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCloud: { value: 0 }, uDark: { value: 0 }, uNight: { value: 0 }, uAurora: { value: 0 }, uFogSky: { value: 0 }, uLin: { value: 0 },
   };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({
     uniforms: uni, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: false,
@@ -147,6 +151,17 @@ export function createAtmosphere({ scene, renderer, camera, sun, hemi, mobile, l
   sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
   const snow = new THREE.Points(sGeo, new THREE.PointsMaterial({ map: new THREE.CanvasTexture(flake), size: 0.22, transparent: true, depthWrite: false, opacity: 0.95 }));
   for (const o of [rain, snow]) { o.frustumCulled = false; o.visible = false; scene.add(o); }
+  // speilbilde av himmelen til lakk og ruter på bilene (lages på nytt når lyset endres)
+  const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envSky = new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({
+    uniforms: { ...uni, uLin: { value: 1 } }, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false }));
+  const envGround = new THREE.Mesh(new THREE.CircleGeometry(4.9, 24).rotateX(-Math.PI / 2).translate(0, -0.25, 0), new THREE.MeshBasicMaterial({ color: 0x3a3d3a }));
+  envScene.add(envSky, envGround);
+  let env = null, envKey = '';
+  function updateEnv() {
+    const key = [Math.round(state.hour * 5), state.weather.id, state.aurora].join(); if (key === envKey) return; envKey = key;
+    srgb([0.26, 0.27, 0.25].map(v => v * (1 - night * 0.8)), envGround.material.color);
+    const rt = pmrem.fromScene(envScene, 0, 0.1, 20); env?.dispose(); env = rt; scene.environment = rt.texture; scene.environmentIntensity = 0.75;
+  }
   const anchor = new THREE.Vector3(), wrap = (v, m) => ((v % m) + m) % m;
 
   function apply() {
@@ -171,17 +186,23 @@ export function createAtmosphere({ scene, renderer, camera, sun, hemi, mobile, l
     camera.far = Math.max(3000, far * 1.15); camera.updateProjectionMatrix();
     // lys: sol om dagen, blåhvit måne om natta. Overskyet demper sola og løfter himmellyset.
     const sunVis = Math.max(0, Math.min(1, (elev + 1.5) / 4));
-    if (sunVis > 0) { srgb(k.sun, sun.color); sun.intensity = k.si * (1 - dk * 0.8); }
-    else { sun.color.setRGB(0.55, 0.65, 0.95, THREE.SRGBColorSpace); sun.intensity = 0.22 * (1 - dk * 0.7) + (state.aurora ? 0.04 : 0); }
+    if (sunVis > 0) { srgb(k.sun, sun.color); sun.intensity = k.si * 2.15 * (1 - dk * 0.86); }
+    else { sun.color.setRGB(0.55, 0.65, 0.95, THREE.SRGBColorSpace); sun.intensity = 0.8 * (1 - dk * 0.7) + (state.aurora ? 0.06 : 0); }
     srgb(state.aurora && night > 0.5 ? mix3(k.hs, [0.25, 0.6, 0.4], 0.35) : mix3(k.hs, grey, dk * 0.6), hemi.color); srgb(k.hg, hemi.groundColor);
-    hemi.intensity = k.hi * (1 + dk * 0.25);
+    hemi.intensity = k.hi * (1.75 + dk * 0.6) * (1 + night * 0.55);
+    // samme lys til vann, vinduer, veier og snø i looks.js
+    const L = (c, v) => { const q = new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); v.set(q.r, q.g, q.b); };
+    L(zen, U.uZenL.value); L(hor, U.uHorL.value); U.uSunW.value.copy(lightDir()); U.uSunL.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * 0.45);
+    U.uNight.value = Math.min(1, Math.max(0, (3 - elev) / 8)); U.uSnow.value = w.precip === 'snow' ? 1 : 0; U.uWet.value = w.precip === 'rain' ? 1 : 0;
+    renderer.toneMappingExposure = 0.88 + night * 0.75;      // øyet venner seg til mørket
+    updateEnv();
     rain.visible = w.precip === 'rain'; snow.visible = w.precip === 'snow';
     rain.material.color.setRGB(...mix3([0.67, 0.71, 0.78], [0.2, 0.22, 0.28], night), THREE.SRGBColorSpace);
   }
   const lightDir = () => (sunAt(state.hour).elev > -1.5 ? sunDir : moonDir);
 
   function update(dt, cam) {
-    state.t += dt; uni.uTime.value = state.t;
+    state.t += dt; uni.uTime.value = state.t; U.uTime.value = state.t;
     sky.position.copy(cam.position);
     if (rain.visible || snow.visible) {
       // partiklene ligger i en boks rundt kameraet og flyttes med når kameraet kjører fra dem
@@ -205,7 +226,7 @@ export function createAtmosphere({ scene, renderer, camera, sun, hemi, mobile, l
 
   return {
     state, update, lightDir,
-    get night() { return night; },
+    get night() { return night; }, get lampLight() { return U.uNight.value; },
     set(o) { Object.assign(state, o); apply(); },
   };
 }

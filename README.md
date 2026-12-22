@@ -46,6 +46,22 @@ Kartverkets filer kan være «glisne»: deler uten data (typisk over vann) har a
 
 Koordinater regnes om fra GPS til EUREF89 UTM 33 i `web/utm.js` (Krügers serier, under 1 mm avvik fra pyproj).
 
+## Utseende
+
+`web/looks.js` (materialer, trær, veier, gatelys) og `web/houses.js` (hus). Alt lages i nettleseren, uten bildefiler og uten nye datakilder.
+
+- **Hus:** takformen måles i laserdataene: flatt tak, saltak eller pulttak, med riktig retning og helning. L-formede hus deles i to.
+  Uten laserdata (og i det ferdigbygde Kongsberg-kartet) gjettes den ut fra størrelsen. Farger, panel, vinduer og dører er
+  **ikke** ekte data: de velges etter hustype (trehus, blokk, kontor, lager, låve, garasje), likt hver gang for samme hus.
+- **Bakke:** gress, skogbunn, jorder, berg, grus langs veikanten, og asfalt der husene står tett. Vann speiler himmelen.
+- **Veier:** hovedveier får gul midtlinje og hvite kantlinjer (ikke i kryss). Fortau og gatelys legges der husene står tett, og er heller ikke ekte data.
+- **Trær:** plassering og høyde er fra laserdata, treslaget er valgt (mest gran i skog, mest løvtrær i by).
+- **Vær:** snø legger seg på bakke, tak og trær, regn gir våt asfalt, og om natta lyser vinduer og gatelykter.
+- **Ytelse:** bare det som er foran kameraet tegnes, og trær langt unna er enklere. Mobil har ikke skygger eller gresstuster.
+  Er bildetiden over ca. 26 ms, senkes oppløsningen automatisk i to trinn.
+- Vei, bane og merking tegnes i fast rekkefølge uten å skrive dybde (`ORDER` i `looks.js`), så de aldri skjærer gjennom hverandre.
+- Flyfoto er ikke brukt: «Norge i bilder» har Norge digitalt-lisens og begrenset tilgang.
+
 ### Lenker
 
 - Sirkel: `web/?lat=59.66550&lon=9.64082&d=2&by=Kongsberg`

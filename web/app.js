@@ -4,6 +4,10 @@ import { obtainWorld, AREA, areaQuery, worldReady } from './intro.js';
 import { toUTM, fromUTM } from './utm.js';
 import { createAtmosphere, DISTANCES, WEATHERS, TIMES } from './atmosphere.js';
 import { buildHorizon, natureColor } from './horizon.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { houseGeo } from './houses.js';
+import { initLooks, groundMaterial, roadMaterial, buildGroundMap, HouseTiles, Forest, Lamps, grassField, markTrack, ORDER } from './looks.js';
 
 // ------------------------------------------------------------------ data
 window.addEventListener('error', e => { document.getElementById('hint').textContent = 'Feil: ' + e.message; });
@@ -12,7 +16,7 @@ const T = world.terrain;
 if (qs0().get('dump')) {                                          // testkrok: statistikk om kartet
   const hs = world.buildings.filter(b => b.src === 'lidar').map(b => b.h).sort((a, b) => a - b);
   let zs = 0; for (let k = 0; k < TZ.length; k++) zs += TZ[k];
-  console.log('WORLD ' + JSON.stringify({ navn: world.origin.name, lidar: world.lidar, hus: world.buildings.length, hus_laser: hs.length, median_h: hs[hs.length >> 1], veier: world.roads.length, kjørbare: world.roads.filter(r => r.drive).length, trær: world.trees.length, arealer: world.areas.length, vann_celler: TC.reduce((a, c) => a + (c === 2), 0), nx: T.nx, ny: T.ny, zmin: T.zmin, z_snitt: +(T.zmin + zs / TZ.length / 10).toFixed(1), origo_z: world.origin.z }));
+  console.log('WORLD ' + JSON.stringify({ navn: world.origin.name, lidar: world.lidar, feil: world.lidarErr, hus: world.buildings.length, hus_laser: hs.length, median_h: hs[hs.length >> 1], veier: world.roads.length, kjørbare: world.roads.filter(r => r.drive).length, trær: world.trees.length, arealer: world.areas.length, vann_celler: TC.reduce((a, c) => a + (c === 2), 0), nx: T.nx, ny: T.ny, zmin: T.zmin, z_snitt: +(T.zmin + zs / TZ.length / 10).toFixed(1), origo_z: world.origin.z }));
 }
 function qs0() { return new URLSearchParams(location.search); }
 const NS = AREA.prebuilt ? '' : 'g:';                          // tider og ghost for tegnede løyper følger løypa, ikke området
@@ -420,9 +424,10 @@ function csModel(d) {
 }
 function csInit() {
   const r = new THREE.WebGLRenderer({ canvas: $('csCanvas'), antialias: true, alpha: true, preserveDrawingBuffer: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.95;
   const sc = new THREE.Scene();
-  sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3050, 1.6));
+  sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.5;      // studiolys som speiles i lakken
+  sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3050, 0.45));
   const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(4, 7, 5); sc.add(dl);
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.12, 48), new THREE.MeshLambertMaterial({ color: 0x3b5bdb }));
   disc.position.y = -0.06; sc.add(disc);
@@ -497,49 +502,54 @@ refreshVehSel();
 
 // ------------------------------------------------------------------ 3D-scene
 const raceDiv = $('race');
-let renderer, scene, camera, sun, hemi, atm, headlight, carGroup, trackGroup = null, bldMesh = null;
+let renderer, scene, camera, sun, hemi, atm, headlight, carGroup, trackGroup = null, houses = null, forest = null, lamps = null, grass = null, roadMat = {};
 const terrainChunks = []; let makeHi = null;
 const MOBILE = new URLSearchParams(location.search).get('mobile') === '1' || matchMedia('(pointer: coarse)').matches || innerWidth < 900;
 const HI_RADIUS = MOBILE ? 330 : 700;
 const V = (x, y, z) => new THREE.Vector3(x, z, -y);
 const NC = [0, 0, 0];
-const CLS_COL = [[118, 158, 86], [66, 104, 58], [64, 118, 170], [176, 172, 96], [110, 168, 80], [120, 140, 70], [150, 142, 132], [150, 150, 140], [88, 96, 90]];
+const CLS_COL = [[92, 107, 63], [64, 70, 44], [50, 62, 60], [136, 128, 80], [86, 107, 60], [103, 105, 63], [128, 122, 114], [112, 111, 107], [88, 96, 90]];   // gress, skogbunn, vann, jorde, park, kratt, berg, industri, utenfor
 function buildStaticScene() {
   renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });   // fjern utsikt: fjell 40 km unna og bilen 7 m unna i samme bilde
   renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.88;   // lyse flater brenner ikke ut, som i et kamera
+  initLooks(renderer);
   renderer.shadowMap.enabled = !MOBILE; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   raceDiv.appendChild(renderer.domElement);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(70, 1, 0.5, 5000);
   hemi = new THREE.HemisphereLight(0xcfe6ff, 0x3f4a30, 0.85); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xfff2dc, 1.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera; sc.left = -160; sc.right = 160; sc.top = 160; sc.bottom = -160; sc.near = 10; sc.far = 800; sun.shadow.bias = -0.0008;
+  const sc = sun.shadow.camera; sc.left = -160; sc.right = 160; sc.top = 160; sc.bottom = -160; sc.near = 10; sc.far = 800; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.12;
   scene.add(sun); scene.add(sun.target);
   // frontlys: alltid i scenen (å legge til/fjerne lys bygger alle shadere på nytt), lyser bare når det er mørkt
   headlight = new THREE.SpotLight(0xfff1d6, 0, 140, 0.55, 0.45, 1.2); scene.add(headlight); scene.add(headlight.target);
   atm = createAtmosphere({ scene, renderer, camera, sun, hemi, mobile: MOBILE, lat: world.origin.lat ?? 59.7 });
   atm.set(skyCfg());
   // terreng i biter med to detaljnivåer (nær bilen: full oppløsning, ellers 1/4)
-  const CH = 150, tmat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  // Normalene regnes ut fra hele høydekartet, så bakken er myk og bitene ikke får synlige skjøter. Et skjørt langs kanten skjuler sprekker.
+  const CH = 150, tmat = groundMaterial(false), hz = (i, j) => T.zmin + TZ[clamp(i, 0, T.ny - 1) * T.nx + clamp(j, 0, T.nx - 1)] / 10, lat = world.origin.lat ?? 59.7;
   const chunkMesh = (i0, j0, i1, j1, step) => {
-    const rows = [], cols = [];
-    for (let i = i0; i < i1; i += step) rows.push(i); rows.push(i1);
-    for (let j = j0; j < j1; j += step) cols.push(j); cols.push(j1);
-    const nr = rows.length, nc = cols.length, pos = new Float32Array(nr * nc * 3), col = new Float32Array(nr * nc * 3);
+    const rows = [i0], cols = [j0];
+    for (let i = i0; i < i1; i += step) rows.push(i); rows.push(i1, i1);
+    for (let j = j0; j < j1; j += step) cols.push(j); cols.push(j1, j1);
+    const nr = rows.length, nc = cols.length, pos = new Float32Array(nr * nc * 3), col = new Uint8Array(nr * nc * 4), nor = new Int8Array(nr * nc * 4), am = new Uint8Array(nr * nc * 4);
     for (let a = 0; a < nr; a++) for (let b = 0; b < nc; b++) {
-      const i = rows[a], j = cols[b], k = i * T.nx + j, o = (a * nc + b) * 3, nz = 1 + (((i * 7 + j * 13) % 10) - 5) * 0.008;
-      pos[o] = T.x0 + j * T.cell; pos[o + 1] = T.zmin + TZ[k] / 10; pos[o + 2] = -(T.y0 + i * T.cell);
-      if (TC[k] === 8) {                                       // utenfor området: samme naturfarger som den fjerne utsikten
-        const z = q => T.zmin + TZ[q] / 10, ia = Math.min(T.ny - 1, i + 2) * T.nx + j, ib = Math.max(0, i - 2) * T.nx + j, ja = i * T.nx + Math.min(T.nx - 1, j + 2), jb = i * T.nx + Math.max(0, j - 2);
-        natureColor(z(k), Math.hypot(z(ia) - z(ib), z(ja) - z(jb)) / (4 * T.cell), world.origin.lat ?? 59.7, NC, nz - 1);
-        col[o] = NC[0]; col[o + 1] = NC[1]; col[o + 2] = NC[2];
-      } else { const c = CLS_COL[TC[k]] || CLS_COL[0]; col[o] = c[0] / 255 * nz; col[o + 1] = c[1] / 255 * nz; col[o + 2] = c[2] / 255 * nz; }
+      const i = rows[a], j = cols[b], k = i * T.nx + j, v = a * nc + b, skirt = a === 0 || b === 0 || a === nr - 1 || b === nc - 1;
+      pos[v * 3] = T.x0 + j * T.cell; pos[v * 3 + 1] = hz(i, j) - (skirt ? 2 + step : 0); pos[v * 3 + 2] = -(T.y0 + i * T.cell);
+      const sx = (hz(i, j + 2) - hz(i, j - 2)) / (4 * T.cell), sy = (hz(i + 2, j) - hz(i - 2, j)) / (4 * T.cell), L = Math.hypot(sx, sy, 1);
+      nor[v * 4] = -sx / L * 127; nor[v * 4 + 1] = 127 / L; nor[v * 4 + 2] = sy / L * 127;
+      const c = TC[k];
+      if (c === 8) { natureColor(hz(i, j), Math.hypot(sx, sy), lat, NC); for (let q = 0; q < 3; q++) col[v * 4 + q] = NC[q] ** 2.2 * 255; }      // utenfor området: samme naturfarger som den fjerne utsikten
+      else { const q = CLS_COL[c] || CLS_COL[0]; for (let e = 0; e < 3; e++) col[v * 4 + e] = (q[e] / 255) ** 2.2 * 255; }
+      am[v * 4] = c === 2 ? 255 : 0; am[v * 4 + 1] = c === 0 || c === 4 || c === 5 || c === 8 ? 255 : c === 1 || c === 3 ? 150 : 0; am[v * 4 + 2] = c === 3 ? 255 : 0;
+      am[v * 4 + 3] = c === 7 ? 255 : c === 0 || c === 6 ? clamp((urbanAt(pos[v * 3], -pos[v * 3 + 2]) - 0.16) / 0.2, 0, 1) * 255 : 0;
     }
     const idx = new Uint32Array((nr - 1) * (nc - 1) * 6); let q = 0;
     for (let a = 0; a < nr - 1; a++) for (let b = 0; b < nc - 1; b++) { const p0 = a * nc + b, p1 = p0 + 1, p2 = p0 + nc, p3 = p2 + 1; idx[q++] = p0; idx[q++] = p1; idx[q++] = p2; idx[q++] = p1; idx[q++] = p3; idx[q++] = p2; }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, tmat); mesh.receiveShadow = true; return mesh;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(am, 4, true)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mesh = new THREE.Mesh(g, tmat); mesh.renderOrder = ORDER.ground; mesh.receiveShadow = true; return mesh;
   };
   for (let ci = 0; ci < T.ny - 1; ci += CH) for (let cj = 0; cj < T.nx - 1; cj += CH) {
     const i1 = Math.min(T.ny - 1, ci + CH), j1 = Math.min(T.nx - 1, cj + CH);
@@ -547,38 +557,86 @@ function buildStaticScene() {
     terrainChunks.push({ ci, cj, i1, j1, hi: null, lo, cx: T.x0 + (cj + j1) / 2 * T.cell, cy: T.y0 + (ci + i1) / 2 * T.cell });
   }
   makeHi = c => chunkMesh(c.ci, c.cj, c.i1, c.j1, 1);
-  // veier
-  const roadGeos = world.roads.map(r => ribbon(r.p, r.w, 0.08, r.drive ? [0.30, 0.31, 0.34] : [0.62, 0.58, 0.50], false)).filter(Boolean);
-  if (world.bound) {                                            // kanten av kjøreområdet: rød-hvit stripe på bakken
-    const bp = resample(world.bound, 1.5, true);
-    roadGeos.push(ribbon(bp, 0.7, 0.12, null, true, i => (Math.floor(i / 3) % 2 ? [0.92, 0.92, 0.92] : [0.85, 0.12, 0.14])));
+  buildRoads();
+  // trær: ingen stammer midt i veien
+  const treeList = world.trees.filter((t, i) => (!MOBILE || i % 2 === 0) && roadClear(t[0], t[1]) > 0.4), n = treeList.length;
+  forest = new Forest(scene, treeList, { terrainZ, clsAt, shadow: !MOBILE, hiR: MOBILE ? 130 : 260 });
+  if (!MOBILE) {                                               // gresstuster rundt bilen
+    const gh = new Float32Array(T.nx * T.ny); for (let k = 0; k < gh.length; k++) { const c = TC[k]; gh[k] = c === 2 || c === 6 || c === 7 || (c === 0 && urbanAt(T.x0 + (k % T.nx) * T.cell, T.y0 + Math.floor(k / T.nx) * T.cell) > 0.24) ? -1e4 : T.zmin + TZ[k] / 10; }
+    grass = grassField(scene, T, gh);
   }
-  const roads = new THREE.Mesh(mergeGeometries(roadGeos), new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); roads.receiveShadow = true; scene.add(roads);
-  // trær
-  const treeList = MOBILE ? world.trees.filter((_, i) => i % 2 === 0) : world.trees;
-  const n = treeList.length;
-  const cone = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 6), new THREE.MeshLambertMaterial({ flatShading: true }), n);
-  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 5), new THREE.MeshLambertMaterial({ color: 0x5a4030 }), n);
-  const m = new THREE.Matrix4(), qq = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), tmpc = new THREE.Color();
-  treeList.forEach((t, i) => {
-    const [x, y, h] = t; const z = terrainZ(x, y); const r = Math.max(1.0, h * 0.22);
-    p.set(x, z + h * 0.2 + h * 0.4, -y); s.set(r, h * 0.8, r); m.compose(p, qq, s); cone.setMatrixAt(i, m);
-    tmpc.setHSL(0.30 + Math.random() * 0.06, 0.45, 0.22 + Math.random() * 0.1); cone.setColorAt(i, tmpc);
-    p.set(x, z + h * 0.1, -y); s.set(Math.max(0.3, h * 0.05), h * 0.22, Math.max(0.3, h * 0.05)); m.compose(p, qq, s); trunk.setMatrixAt(i, m);
-  });
-  cone.castShadow = true; trunk.castShadow = true; scene.add(cone); scene.add(trunk);
   carGroup = buildVehicle(P.kind); scene.add(carGroup);
   initSmoke();
   resizeRace();
   $('stats').textContent = `${world.origin.name} · ${world.buildings.length} bygninger · ${n} trær · ${world.lidar === false ? 'hushøyder gjettet (Kartverket svarte ikke)' : 'høyder fra Kartverket laser'} · Kart © OpenStreetMap`;
 }
+// andel av bakken som er dekket av hus rundt et punkt (ruter på 20 m, glattet). Styrer plen eller asfalt, fortau og gatelys.
+let urb = null;
+function urbanAt(x, y) {
+  if (!urb) {
+    const c = 20, w = Math.ceil((T.x1 - T.x0) / c) + 1, h = Math.ceil((T.y1 - T.y0) / c) + 1; let a = new Float32Array(w * h);
+    for (const b of world.buildings) { let s = 0, cx = 0, cy = 0; const p = b.p; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1]; for (const q of p) { cx += q[0] / p.length; cy += q[1] / p.length; } const i = clamp(Math.floor((cy - T.y0) / c), 0, h - 1), j = clamp(Math.floor((cx - T.x0) / c), 0, w - 1); a[i * w + j] += Math.min(1400, Math.abs(s / 2)) / (c * c); }
+    for (let k = 0; k < 2; k++) { const o = new Float32Array(w * h); for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) { let s = 0; for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) s += a[clamp(i + di, 0, h - 1) * w + clamp(j + dj, 0, w - 1)]; o[i * w + j] = s / 9; } a = o; }
+    urb = { a, w, h, c };
+  }
+  const fx = clamp((x - T.x0) / urb.c - 0.5, 0, urb.w - 1.001), fy = clamp((y - T.y0) / urb.c - 0.5, 0, urb.h - 1.001), i = fy | 0, j = fx | 0, u = fy - i, v = fx - j, k = i * urb.w + j;
+  return (urb.a[k] * (1 - v) + urb.a[k + 1] * v) * (1 - u) + (urb.a[k + urb.w] * (1 - v) + urb.a[k + urb.w + 1] * v) * u;
+}
+// veier med merking, fortau i tettbygde strøk og gatelys. Til slutt bakkekartet som binder alt sammen.
+function buildRoads() {
+  const m = roadMaterial('R'); roadMat = { walk: m, road: m, track: m, mark: m };
+  const deg = new Map(); for (const r of world.roads) if (r.drive) r.nodes.forEach((id, i) => deg.set(id, (deg.get(id) || 0) + (i > 0) + (i < r.nodes.length - 1)));
+  const J = new Map(), jk = (x, y) => Math.floor(x / 12) + ',' + Math.floor(y / 12);
+  for (const r of world.roads) if (r.drive && r.k !== 'service' && r.k !== 'track') r.nodes.forEach((id, i) => { const p = r.p[i]; if (p && deg.get(id) > 2) { const k = jk(p[0], p[1]); (J.get(k) || J.set(k, []).get(k)).push(p); } });
+  const junction = (x, y) => { let d = 99; const i = Math.floor(x / 12), j = Math.floor(y / 12); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of J.get((i + a) + ',' + (j + b)) || []) d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); return d; };
+  const LINES = { motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1 }, WALKS = { primary: 1, secondary: 1, tertiary: 1, unclassified: 1, residential: 1, living_street: 1 };
+  const rg = [], wg = [], lampList = [], lgrid = new Set();
+  for (const r of world.roads) {
+    const p = resample(r.p, 3, false); if (p.length < 2) continue;
+    const dirt = r.k === 'track' || r.k === 'path' || r.k === 'bridleway', type = dirt ? 0 : LINES[r.k] ? 2 : 1;
+    const col = dirt ? [0.19, 0.165, 0.13] : !r.drive ? [0.17, 0.165, 0.16] : LINES[r.k] ? [0.085, 0.086, 0.09] : [0.115, 0.114, 0.115];
+    rg.push(ribbon(p, r.w, r.drive ? 0.08 : 0.06, col, false, null, type === 2 ? i => 2 + 0.89 * clamp((junction(p[i][0], p[i][1]) - 5) / 4, 0, 1) : type));
+    if (!r.drive || dirt) continue;
+    for (const e of [0, r.p.length - 1]) if (deg.get(r.nodes[e]) > 1 && r.p[e]) rg.push(disc(r.p[e], r.w / 2, 0.075, col));      // runde skjøter fyller hjørnene mellom veibitene
+    if (WALKS[r.k]) {                                         // fortau der husene står tett
+      let run = []; const flush = () => { if (run.length > 2) wg.push(ribbon(run, r.w + 3.6, 0.05, [0.24, 0.235, 0.225], false, null, 3)); run = []; };
+      for (const q of p) { if (urbanAt(q[0], q[1]) > 0.2) run.push(q); else flush(); } flush();
+    }
+    if (r.k !== 'service') for (let i = 6, s = r.id % 2 ? 1 : -1; i < p.length - 1; i += 12) {                                        // gatelys ca. hver 36. meter
+      const a = p[i - 1], b = p[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / L * s, ny = (b[0] - a[0]) / L * s, x = p[i][0] + nx * (r.w / 2 + 1), y = p[i][1] + ny * (r.w / 2 + 1), key = Math.round(x / 22) + ',' + Math.round(y / 22);
+      if (lampList.length > 5000 || lgrid.has(key) || urbanAt(x, y) < 0.035 || roadClear(x, y) < 0.5 || buildingAt(x, y) >= 0) continue;
+      lgrid.add(key); lampList.push([x, y, Math.atan2(-ny, -nx)]);
+    }
+  }
+  if (world.bound) {                                            // kanten av kjøreområdet: rød-hvit stripe på bakken
+    const bp = resample(world.bound, 1.5, true);
+    rg.push(ribbon(bp, 0.7, 0.12, null, true, i => (Math.floor(i / 3) % 2 ? [0.75, 0.75, 0.75] : [0.6, 0.02, 0.025]), 5));
+  }
+  for (const [gs, m, ord] of [[wg, roadMat.walk, ORDER.walk], [rg, roadMat.road, ORDER.road]]) { const q = gs.filter(Boolean); if (!q.length) continue; const mesh = new THREE.Mesh(mergeGeometries(q), m); mesh.renderOrder = ord; mesh.receiveShadow = true; scene.add(mesh); }
+  lamps = new Lamps(scene, lampList, terrainZ, !MOBILE);
+  buildGroundMap({ T, roads: world.roads, buildings: world.buildings, lamps: lampList.map(l => [l[0] + Math.cos(l[2]) * 1.6, l[1] + Math.sin(l[2]) * 1.6]), max: MOBILE ? 1536 : 3072, aniso: 4 });
+}
+function disc(p, r, lift, c) {
+  const pos = [], col = [], ar = [], nor = [], n = 12, P = (a, q) => { const x = p[0] + Math.cos(a) * r * q, y = p[1] + Math.sin(a) * r * q; pos.push(x, terrainZ(x, y) + lift, -y); col.push(...c); ar.push(0, 0, r, 1); nor.push(0, 1, 0); };
+  for (let i = 0; i < n; i++) { P(0, 0); P(i / n * 6.2832, 1); P((i + 1) / n * 6.2832, 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aRoad', new THREE.Float32BufferAttribute(ar, 4)); return g;
+}
 // ------------------------------------------------------------------ kjøretøymodeller
-const M = (c, opt) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...opt });
+const GLASS = new Set([0x2a3040, 0x30384a, 0x4d6b86, 0x5a6b8c, 0x1d2430, 0x3d4a66, 0x2a3346, 0x1e2533]);
+// lakk speiler himmelen, ruter er blanke og mørke, dekk og svart plast er matte
+const M = (c, opt) => { const dark = (c >> 16) + (c >> 8 & 255) + (c & 255) < 150, lamp = c === 0xfff3cf; return new THREE.MeshStandardMaterial({ color: GLASS.has(c) ? 0x10151c : c, roughness: GLASS.has(c) ? 0.06 : dark ? 0.7 : 0.3, metalness: GLASS.has(c) ? 0.55 : dark ? 0 : 0.12, emissive: lamp ? 0xfff3cf : c === 0xff3b3b ? 0xff2020 : 0, emissiveIntensity: lamp ? 0.5 : 0.7, ...opt }); };
+const geoCache = new Map(), cached = (k, f) => geoCache.get(k) || geoCache.set(k, f()).get(k);
+const tyre = (r, w) => cached(`t${r},${w}`, () => { const h = w / 2, b = Math.min(0.06, w * 0.25); return new THREE.LatheGeometry([[r * 0.6, -h], [r - b, -h], [r, -h + b], [r, h - b], [r - b, h], [r * 0.6, h]].map(q => new THREE.Vector2(q[0], q[1])), 28).rotateX(Math.PI / 2); });
+const rimGeo = (r, w) => cached(`r${r},${w}`, () => {          // felg med fem eiker
+  const gs = [new THREE.CylinderGeometry(r * 0.62, r * 0.62, w * 0.7, 20).toNonIndexed(), new THREE.CylinderGeometry(r * 0.16, r * 0.16, w * 1.02, 10).toNonIndexed()];
+  for (let i = 0; i < 5; i++) gs.push(new THREE.BoxGeometry(r * 0.13, w * 0.98, r * 0.56).translate(0, 0, r * 0.32).rotateY(i * 1.2566).toNonIndexed());
+  return mergeGeometries(gs).rotateX(Math.PI / 2);
+});
 function wheel(g, r, w, x, z, rim) {
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), M(0x14141a));
-  t.rotation.x = Math.PI / 2; t.position.set(x, r, z); g.add(t);
-  const h = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, w * 1.02, 10), M(rim ?? 0x8d94ab));
-  h.rotation.x = Math.PI / 2; h.position.set(x, r, z); g.add(h);
+  const t = new THREE.Mesh(tyre(r, w), M(0x14141a, { roughness: 0.92 }));
+  t.position.set(x, r, z); g.add(t);
+  const h = new THREE.Mesh(rimGeo(r, w), M(rim ?? 0x8d94ab, { metalness: 0.7, roughness: 0.35, flatShading: true }));
+  h.position.set(x, r, z); g.add(h);
 }
 // navneskilt bak på gjengens biler (tekst tegnet på et lerret)
 function nameSign(text, bg, fg) {
@@ -586,13 +644,13 @@ function nameSign(text, bg, fg) {
   const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 512, 96);
   x.fillStyle = fg; x.font = 'bold 54px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 52);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.225), new THREE.MeshBasicMaterial({ map: t }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.225), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }));
 }
 function buildVehicle(kind, ghost) {
   const g = new THREE.Group();
   const RED = 0xe0333a, DARK = 0x15151c, CARBON = 0x23252e;
   const add = (geo, col, x, y, z, ry) => { const m = new THREE.Mesh(geo, M(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; g.add(m); return m; };
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const box = (w, h, d) => cached(`b${w},${h},${d}`, () => { const q = Math.min(w, h, d); return q < 0.08 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 3, Math.min(0.13, q * 0.3)); });   // avrundede kanter fanger lyset
   if (kind === 'f1') {
     // dekk: brede bak, smalere foran (slicks)
     wheel(g, 0.34, 0.32, 1.72, 0.78); wheel(g, 0.34, 0.32, 1.72, -0.78);
@@ -815,11 +873,13 @@ function buildVehicle(kind, ghost) {
 }
 
 // ------------------------------------------------------------------ røyk/støv
-const SMOKE = []; let smokeGeo = null;
+const SMOKE = [];
 function initSmoke() {
-  smokeGeo = new THREE.IcosahedronGeometry(0.5, 0);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');      // myk røykdott
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = i ? 13 : 0, px = 32 + Math.cos(a) * r, py = 32 + Math.sin(a) * r, gr = x.createRadialGradient(px, py, 0, px, py, 17); gr.addColorStop(0, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+  const map = new THREE.CanvasTexture(c);
   for (let i = 0; i < 40; i++) {
-    const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0xdedede, transparent: true, opacity: 0, depthWrite: false }));
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: 0xdedede, transparent: true, opacity: 0, depthWrite: false, rotation: Math.random() * 6.28 }));
     m.visible = false; scene.add(m); SMOKE.push({ m, life: 0, vx: 0, vy: 0, vz: 0 });
   }
 }
@@ -835,40 +895,32 @@ function updateSmoke(dt) {
     s.life -= dt * 0.85;
     if (s.life <= 0) { s.m.visible = false; s.m.material.opacity = 0; continue; }
     s.m.position.x += s.vx * dt; s.m.position.z -= s.vy * dt; s.m.position.y += s.vz * dt * 0.6;
-    s.m.scale.setScalar(0.4 + (1 - s.life) * 2.4); s.m.material.opacity = s.life * 0.45;
+    s.m.scale.setScalar(0.6 + (1 - s.life) * 3.2); s.m.material.opacity = s.life * 0.5 * (1 - 0.7 * atm.night);
   }
 }
 
 function resizeRace() { const w = raceDiv.clientWidth, h = raceDiv.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-const bGeoCache = [];
-function buildingGeo(k) {
-  if (bGeoCache[k]) return bGeoCache[k];
-  const b = world.buildings[k];
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(b.p.map(p => new THREE.Vector2(p[0], p[1]))), { depth: (b.top ?? b.zt + b.h) - (b.zb - 1.5), bevelEnabled: false });
-  g.rotateX(-Math.PI / 2); g.translate(0, b.zb - 1.5, 0);
-  const c = new THREE.Color(b.c), roof = c.clone().multiplyScalar(0.55), n = g.attributes.position.count, cc = new Float32Array(n * 3), nrm = g.attributes.normal;
-  for (let i = 0; i < n; i++) { const k2 = nrm.getY(i) > 0.9 ? roof : c; cc[i * 3] = k2.r; cc[i * 3 + 1] = k2.g; cc[i * 3 + 2] = k2.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.deleteAttribute('uv');
-  return (bGeoCache[k] = g);
-}
+const bGeoCache = [], triangulate = p => THREE.ShapeUtils.triangulateShape(p.map(q => new THREE.Vector2(q[0], q[1])), []);
+function buildingGeo(k) { const b = world.buildings[k], [x, y] = b.p[0]; return bGeoCache[k] || (bGeoCache[k] = houseGeo(b, { cls: clsAt(x, y), urban: clamp((urbanAt(x, y) - 0.12) / 0.2, 0, 1), triangulate })); }
 function rebuildBuildings() {
-  if (bldMesh) { scene.remove(bldMesh); bldMesh.geometry.dispose(); }
-  const geos = []; for (let k = 0; k < world.buildings.length; k++) if (!hidden.has(k)) geos.push(buildingGeo(k));
-  bldMesh = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
-  bldMesh.castShadow = true; bldMesh.receiveShadow = true; scene.add(bldMesh);
+  if (!houses) houses = new HouseTiles(scene, world.buildings.length, buildingGeo, k => world.buildings[k].p[0], !MOBILE);
+  houses.update(hidden);
 }
-function ribbon(pts, width, lift, color, closed, colorFn) {
+// type: se aRoad i looks.js (tall eller funksjon av punktnummer)
+function ribbon(pts, width, lift, color, closed, colorFn, type = 1) {
   const n = pts.length; if (n < 2) return null;
-  const pos = [], col = [], idx = [], segs = closed ? n : n - 1;
+  const pos = [], col = [], idx = [], ar = [], segs = closed ? n : n - 1, wMax = typeof width === 'function' ? Math.max(...pts.map((_, i) => width(i))) : width, M_ = wMax > 3 ? Math.ceil(wMax / 2) : 1; let along = 0;
   for (let i = 0; i < n; i++) {
     const a = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], b = closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
     const wd = typeof width === 'function' ? width(i) : width;
-    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nxv = -dy / L * wd / 2, nyv = dx / L * wd / 2, p = pts[i], c = colorFn ? colorFn(i) : color;
-    for (const sgn of [-1, 1]) { const x = p[0] + nxv * sgn, y = p[1] + nyv * sgn; pos.push(x, terrainZ(x, y) + lift, -y); col.push(c[0], c[1], c[2]); }
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nxv = -dy / L * wd / 2, nyv = dx / L * wd / 2, p = pts[i], c = colorFn ? colorFn(i) : color, ty = typeof type === 'function' ? type(i) : type;
+    if (i) along += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+    for (let m = 0; m <= M_; m++) { const sgn = m / M_ * 2 - 1, x = p[0] + nxv * sgn, y = p[1] + nyv * sgn; pos.push(x, terrainZ(x, y) + lift, -y); col.push(c[0], c[1], c[2]); ar.push(sgn, along, wd / 2, ty); }
   }
-  for (let i = 0; i < segs; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const turned = i => { const j = (i + 1) % n, a = i * (M_ + 1) * 3, b = j * (M_ + 1) * 3, e = M_ * 3; return Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]) > (M_ === 1 ? 4.5 : 12) || (pos[a + e] - pos[a]) * (pos[b + e] - pos[b]) + (pos[a + e + 2] - pos[a + 2]) * (pos[b + e + 2] - pos[b + 2]) < 0; };
+  for (let i = 0; i < segs; i++) if (!(turned(i) && (M_ === 1 || (closed && i === n - 1)))) for (let m = 0; m < M_; m++) { const a = i * (M_ + 1) + m, b = ((i + 1) % n) * (M_ + 1) + m; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aRoad', new THREE.Float32BufferAttribute(ar, 4)); g.setIndex(idx); g.computeVertexNormals();
   return g.toNonIndexed();
 }
 
@@ -903,7 +955,7 @@ function blockAt(x, y) {      // hus som faktisk sperrer (manuelt fjernede telle
 function clearTrack() {
   if (trackGroup) { scene.remove(trackGroup); trackGroup.traverse(o => o.geometry && o.geometry.dispose()); trackGroup = null; }
   if (gantry) { scene.remove(gantry); gantry = null; gantryLamps = []; }
-  track = null;
+  track = null; lamps?.show(() => true); forest?.show(() => true); if (grass) markTrack(T, [], []);
   hidden = new Set(); world.buildings.forEach((b, k) => { if (removedManual.has(b.id)) hidden.add(k); });
   rebuildBuildings();
 }
@@ -947,15 +999,15 @@ function buildTrack(rawPts, closed) {
   // ---- geometri
   if (trackGroup) { scene.remove(trackGroup); trackGroup.traverse(o => o.geometry && o.geometry.dispose()); }
   trackGroup = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  trackGroup.add(new THREE.Mesh(ribbon(pts, i => w[i], 0.2, [0.17, 0.17, 0.19], closed), mat));
-  const edge = (sgn, off, wid, col, colFn) => {
+  const mat = roadMat.mark, flatMesh = (g, m, ord) => { const q = new THREE.Mesh(g, m); q.renderOrder = ord; trackGroup.add(q); };
+  flatMesh(ribbon(pts, i => w[i], 0.12, [0.052, 0.053, 0.058], closed, null, 4), roadMat.track, ORDER.track);
+  const edge = (sgn, off, wid, col, type) => {
     const o = pts.map((p, i) => { const d = track.dirAt(i), q = (w[i] / 2 + off) * sgn; return [p[0] - d[1] * q, p[1] + d[0] * q]; });
-    trackGroup.add(new THREE.Mesh(ribbon(o, wid, 0.22, col, closed, colFn), mat));
+    flatMesh(ribbon(o, wid, 0.13, col, closed, null, type), mat, ORDER.mark);
   };
   for (const sgn of [-1, 1]) {
-    edge(sgn, -0.25, 0.16, [0.92, 0.92, 0.9]);                                                  // hvit kantlinje
-    edge(sgn, 0.5, 0.9, null, i => (Math.floor(i / 4) % 2 === 0) ? [0.85, 0.15, 0.15] : [0.92, 0.92, 0.9]);  // kantstein
+    edge(sgn, -0.25, 0.16, [0.78, 0.78, 0.76], 5);                                                  // hvit kantlinje
+    edge(sgn, 0.5, 0.9, [1, 1, 1], 6);  // kantstein
   }
   const cross = (i0, rows, colorFn) => {
     const pos = [], col = [], cols = 8;
@@ -963,13 +1015,13 @@ function buildTrack(rawPts, closed) {
       const quad = [];
       for (const [ri, ci] of [[r, c], [r, c + 1], [r + 1, c + 1], [r + 1, c]]) {
         const ii = clamp(i0 + ri, 0, n - 1), p = pts[ii], d = track.dirAt(ii), cw = w[ii] / cols, off = -w[ii] / 2 + ci * cw;
-        const x = p[0] - d[1] * off, y = p[1] + d[0] * off; quad.push([x, terrainZ(x, y) + 0.27, -y]);
+        const x = p[0] - d[1] * off, y = p[1] + d[0] * off; quad.push([x, terrainZ(x, y) + 0.15, -y]);
       }
       const k = colorFn(r, c); for (const t of [0, 1, 2, 0, 2, 3]) { pos.push(...quad[t]); col.push(k, k, k); }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-    trackGroup.add(new THREE.Mesh(g, mat));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aRoad', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 * 4 }, (_, i) => i % 4 === 3 ? 5 : i % 4 === 2 ? 1 : 0), 4)); g.computeVertexNormals();
+    flatMesh(g, mat, ORDER.line);
   };
   cross(0, 2, (r, c) => ((r + c) % 2 === 0) ? 0.06 : 0.95);
   if (!closed) cross(n - 3, 2, (r, c) => ((r + c) % 2 === 0) ? 0.06 : 0.95);
@@ -982,6 +1034,9 @@ function buildTrack(rawPts, closed) {
     for (const sgn of [-1, 1]) { const x = p[0] - d[1] * hw * sgn, y = p[1] + d[0] * hw * sgn, z = terrainZ(x, y); const pole = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), blueMat); pole.position.set(x, z + 1.5, -y); trackGroup.add(pole); }
   }
   trackGroup.traverse(o => { o.receiveShadow = true; }); scene.add(trackGroup);
+  lamps?.show(([x, y]) => { const q = nearestTrack(x, y); return q.i < 0 || q.d > w[q.i] / 2 + 0.9; });      // ingen lyktestolper eller trær i banen
+  if (grass) markTrack(T, pts, w);
+  forest?.show((x, y) => { const q = nearestTrack(x, y); return q.i < 0 || q.d > w[q.i] / 2 + 1.1; });
   buildGantry();
   buildMinimapBase(); buildPeds(); buildSpectators();
 }
@@ -1031,7 +1086,7 @@ const SWEATER = [0x3b6fd8, 0xe04848, 0x2fa34a, 0xf2c744, 0xffffff, 0xff7ab3, 0x8
 const TROUSERS = [0x24304a, 0x555555, 0x7a5a3a, 0x1a1a1a, 0xc9b99a], SHOES = [0xffffff, 0x8b4a1c, 0xd62828, 0x1a1a1a];
 const PED_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 function tintedBox(w, h, d, x, y, z, col, rz) {
-  const g = new THREE.BoxGeometry(w, h, d); if (rz) g.rotateZ(rz); g.translate(x, y, z);
+  const g = new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * 0.28); if (rz) g.rotateZ(rz); g.translate(x, y, z);
   const n = g.attributes.position.count, c = new Float32Array(n * 3), k = new THREE.Color(col);
   for (let i = 0; i < n; i++) { c[i * 3] = k.r; c[i * 3 + 1] = k.g; c[i * 3 + 2] = k.b; }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g;
@@ -1613,6 +1668,7 @@ function step(dt) {
       else if (d > HI_RADIUS * 1.6 && c.hi) { scene.remove(c.hi); c.hi.geometry.dispose(); c.hi = null; }
       if (c.hi) { c.hi.visible = d < HI_RADIUS; c.lo.visible = !c.hi.visible; } else c.lo.visible = true;
     }
+    forest?.update(car.x, car.y, scene.fog.far + 200); grass?.update(car.x + cs * 14, car.y + sn * 14); lamps?.night(atm.lampLight);
     skyTick(dt);
   }
   // HUD
@@ -1637,7 +1693,16 @@ function step(dt) {
   $('hits').textContent = hits ? `Folk truffet: ${hits}` : '';
 }
 let lastT = 0;
-function loop(t) { if (!racing) return; const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t; step(dt); renderer.render(scene, camera); requestAnimationFrame(loop); }
+// svak telefon: ligger bildetiden over ca. 26 ms i to sekunder, tegnes bildet i litt lavere oppløsning (to trinn)
+const perf = { n: 0, slow: 0, lvl: 0 };
+function adaptRes(ms) {
+  if (ms > 250 || document.hidden || perf.lvl > 1) return;
+  perf.n++; if (ms > 26) perf.slow++;
+  if (perf.n < 70) return;
+  if (perf.slow > 49) { perf.lvl++; renderer.setPixelRatio(renderer.getPixelRatio() * (perf.lvl === 1 ? 0.8 : 0.82)); resizeRace(); }
+  perf.n = perf.slow = 0;
+}
+function loop(t) { if (!racing) return; adaptRes(t - lastT); const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t; step(dt); renderer.render(scene, camera); requestAnimationFrame(loop); }
 
 // ------------------------------------------------------------------ himmel, vær og sikt
 // Valgene huskes i nettleseren. Fjern utsikt hentes i bakgrunnen når løpet har startet, og på nytt når sikten økes.
@@ -1645,7 +1710,7 @@ const SKY_KEY = 'gateracer_sky';
 let sky = { hour: 13, weather: 'klart', dist: MOBILE ? 'middels' : 'lang', aurora: true, run: false, ...store.get(SKY_KEY, {}) };
 for (const k of ['hour', 'weather', 'dist']) if (qs.has(k)) sky[k] = k === 'hour' ? Number(qs.get(k)) : qs.get(k);   // testlenker, lagres ikke før noe endres
 function skyCfg() { return { hour: sky.hour, aurora: sky.aurora, weather: WEATHERS.find(w => w.id === sky.weather) || WEATHERS[0], dist: DISTANCES.find(d => d.id === sky.dist) || DISTANCES[1] }; }
-let horizon = null, horizonFor = null, horizonAbort = null, skyAcc = 0;
+let farMat = null, horizon = null, horizonFor = null, horizonAbort = null, skyAcc = 0;
 async function loadHorizon() {
   if (!renderer || world.origin.lat == null || horizonFor === sky.dist) return;
   horizonFor = sky.dist; horizonAbort?.abort();
@@ -1655,7 +1720,7 @@ async function loadHorizon() {
   const base = $('stats').textContent.replace(/ · (Henter|Fjern utsikt).*$/, '');
   $('stats').textContent = base + ' · Henter fjern utsikt …';
   try {
-    const g = await buildHorizon({ world, T, terrainZ, originUTM: toUTM(world.origin.lat, world.origin.lon), distId: sky.dist, mobile: MOBILE, signal: ac.signal });
+    const g = await buildHorizon({ world, T, terrainZ, originUTM: toUTM(world.origin.lat, world.origin.lon), distId: sky.dist, mobile: MOBILE, signal: ac.signal, material: farMat || (farMat = groundMaterial(true)) });
     if (ac.signal.aborted) { g?.traverse(o => o.geometry?.dispose()); return; }
     horizon = g; if (g) scene.add(g);
     $('stats').textContent = base + ' · Fjern utsikt: terreng © Mapzen/Terrarium';
@@ -1705,7 +1770,7 @@ function startRace(m) {
   mode = m;
   PED_N = MOBILE ? 30 : (m === 'free' ? 96 : 72);
   $('garage').style.display = 'none'; $('btnGarage').classList.remove('active');
-  if (!renderer) buildStaticScene();
+  if (!renderer) { const t0 = performance.now(); buildStaticScene(); if (qs.get('dump')) console.log('SCENE ' + Math.round(performance.now() - t0) + ' ms'); }
   if (m === 'race') {
     buildTrack(routePts, loopMode);
     bestKey = 'gateracer_best_' + NS + trackKey();

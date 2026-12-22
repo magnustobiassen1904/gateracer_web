@@ -352,3 +352,16 @@ viser seg verdt det.
 - To nye biler i garasjen: **August Rally** (blå rallybil med lysrampe, takluke og gjørme; godt veigrep og lite straff utenfor asfalt) og **Ida Lyn** (korall elbil med turkise lynstriper; nest best akselerasjon). Testlenker: `?garage=1&veh=august`, `?garage=1&veh=ida`. Sjekket med skjermbilde i bilvalget, ingen feil i konsollen.
 - Rygging (Magnus: «går for sakte når man kjører race»): ryggeakselerasjon 0,35 → 0,6 × akselerasjon (minst 5 m/s²), ryggefart 18 % → 30 % av toppfart, mellom 30 og 60 km/t, og ingen terrengstraff når man rygger (i race regnes alt utenfor løypa som terreng og bremset ryggingen ekstra). Ikke prøvekjørt med tastatur i testen; Magnus sjekker i spillet.
 - Danmark (spørsmål): OSM virker, men danske laserdata (Dataforsyningen/Datafordeler) krever gratis nøkkel – testet, svarer 401/403 uten. Venter på Magnus.
+
+### Mer ekte grafikk (22.12, kveld)
+- Magnus: «kan vi gjøre det bedre grafikk? Mer ekte?» → «Kjør alt som du vurderer som bra.» Gjort: lys og farger, hus, trær, veier, bakke, vann, vær, biler.
+- Nye filer `web/houses.js` og `web/looks.js`. Takformen måles fra Kartverkets laserdata. Vinduer, panel og takstein tegnes i shaderen, så de koster lite.
+- Biler: avrundede former, lakk og ruter som speiler himmelen, felger med eiker. Kjøreegenskapene er ikke endret.
+- Snø legger seg, regn gir våt asfalt, vinduer og gatelys lyser om natta.
+- **Feil funnet og rettet:** (1) sviktet Kartverket én gang, ble reservekartet med gjettede hushøyder lagret for godt på enheten. Nå lagres det ikke, så neste besøk prøver på nytt.
+  (2) Vei og bane skar gjennom hverandre i bakker (lyse flekker i asfalten). (3) Trær kunne stå midt i banen eller veien.
+- Hushøyder uten laserdata gjettes nå høyere der husene står tett (gjelder bl.a. Danmark).
+- `GEN_VERSION` 3 → 4: alle lagrede kart bygges på nytt første gang de åpnes. Løyper, tider og ghost beholdes.
+- Flyfoto valgt bort: Norge digitalt-lisens og begrenset tilgang.
+- Testet i Edge på PC-en: Kongsberg, Oslo, Bergen og Tromsø, dag/kveld/natt, snø og regn, mobilvisning, 60 bilder/s. Simulerte runder fullfører (89,0 s og 239,6 s).
+  **Ikke testet på ekte telefon eller iPad**: ytelsen der er ukjent.

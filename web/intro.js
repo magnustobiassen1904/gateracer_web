@@ -3,7 +3,7 @@
 import { toUTM, fromUTM } from './utm.js';
 import { Z, EXT, DRIVE, fetchTiles, geomParts, clipLine, props, tileX, tileY, gpxToLL, llToGpx } from './osmtiles.js';
 
-const GEN_VERSION = 3;                       // må matche worldgen.js; øk når byggemetoden endres (tømmer lagrede kart)
+const GEN_VERSION = 4;                       // må matche worldgen.js; øk når byggemetoden endres (tømmer lagrede kart)
 const TYPE_RANK = { 'By': 0, 'Tettsted': 1, 'Bydel': 2, 'Tettsteddel': 3, 'Kommune': 4, 'Grend': 5, 'Adressenavn': 6, 'Adresse': 7 };
 const qs = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -102,7 +102,8 @@ async function loadGenerated(a) {
     w.postMessage({ lat: a.lat, lon: a.lon, shape: a.shape, name: a.name });
   }).catch(err => { showError(err.message); return new Promise(() => {}); });   // feilskjermen tar over, spillet starter ikke
   setProgress(4, 0.6, 'Lagrer kartet i nettleseren så det åpner med en gang neste gang');
-  await idbPut(key, { world: res.world, tz: res.tz, tc: res.tc });
+  // svikter Kartverket, lagres ikke reservekartet: neste gang prøves laserdata på nytt. Steder uten dekning (utlandet, åpent hav) lagres.
+  if (res.world.lidar || res.world.lidarErr === 'ingen dekning') await idbPut(key, { world: res.world, tz: res.tz, tc: res.tc });
   rememberRecent(key, AREA);
   setProgress(4, 0.85, 'Tegner byen i 3D');
   if (!res.world.lidar) await sleep(1800);            // la spilleren se beskjeden om gjettede høyder

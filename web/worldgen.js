@@ -7,8 +7,9 @@
 // Svarer Kartverket ikke (eller stedet mangler dekning), brukes grovere åpne terrengfliser og gjettede hushøyder.
 import { toUTM, fromUTM } from './utm.js';
 import { Z, EXT, DRIVE, WALK, sleep, fetchWithTimeout, geomParts, ringArea, clipRing, clipLine, fetchTiles, props } from './osmtiles.js';
+import { roofParts } from './houses.js';
 
-export const GEN_VERSION = 3;
+export const GEN_VERSION = 4;
 const CELL = 3;                                            // terrengoppløsning i spillet (m)
 const WCS = 'https://wcs.geonorge.no/skwms1/wcs.hoyde-';
 export const resFor = side => side <= 1250 ? 1 : side <= 2250 ? 1.5 : side <= 4250 ? 2 : 2.5;   // laseroppløsning (m)
@@ -245,7 +246,7 @@ async function build({ lat, lon, shape, name }) {
   // ---- 2) høydedata fra Kartverket
   const g = { X0, Y0, X1, Y1, W, H, r };
   const perModel = Math.ceil(W / 1000) * Math.ceil(H / 1000);
-  let done = 0, lidar = true, dtm, dom;
+  let done = 0, lidar = true, lidarErr = "", dtm, dom;
   const tick = () => { done++; prog(1, done / (perModel * 2), `Henter laserdata fra Kartverket (${done} av ${perModel * 2} deler)`); };
   prog(1, 0, sparse && side > 1250 ? 'Henter laserdata fra Kartverket (grovere: få hus her)' : 'Henter laserdata fra Kartverket');
   const T1 = performance.now();
@@ -255,7 +256,7 @@ async function build({ lat, lon, shape, name }) {
     for (let k = 0; k < dtm.length; k++) { const z = dtm[k]; if (!(z > -500 && z < 3000)) dtm[k] = 0; const s2 = dom[k]; if (!(s2 > -500 && s2 < 3500) || (s2 === 0 && dtm[k] > 1)) dom[k] = dtm[k]; }   // overflate 0 over land/innsjø = mangler
     let zeros = 0, tot = 0; for (let k = 0; k < dtm.length; k += 7) { tot++; if (dtm[k] === 0) zeros++; }
     if (zeros / tot > 0.97) throw new Error('ingen dekning');                // hav eller utenfor Norge gir bare 0
-  } catch {
+  } catch (e) { lidarErr = String(e.message);
     lidar = false; dom = null;
     prog(1, 0.5, 'Kartverket svarte ikke. Bruker grovere åpne terrengdata, hushøydene blir gjettet.');
     dtm = await terrariumDTM(E0, N0, g);
@@ -272,6 +273,10 @@ async function build({ lat, lon, shape, name }) {
   // ---- 3) hushøyder
   prog(2, 0, 'Beregner hushøyder');
   const bmask = new Uint8Array(W * H), vals = new Float32Array(400000), outB = [];
+  // uten laserdata: tett bebyggelse gjettes høyere enn spredt (andel av bakken som er hus i ruter på 120 m)
+  const dens = new Map(), dk = p => Math.floor(p[0] / 120) + ',' + Math.floor(p[1] / 120);
+  if (!dom) for (const bd of buildings) { const k = dk(bd.poly[0]); dens.set(k, (dens.get(k) || 0) + Math.abs(ringArea(bd.poly)) / 14400); }
+  const guessH = bd => { const a = Math.abs(ringArea(bd.poly)), q = (bd.id * 7919 % 1000) / 1000, d = dens.get(dk(bd.poly[0])) || 0; return a < 45 ? 3 : d > 0.26 && a > 130 ? 12 + q * 8 : d > 0.15 && a > 200 ? 8 + q * 5 : a > 1200 ? 8 : 6 + q * 1.5; };
   buildings.forEach((bd, bi) => {
     if (bi % 1500 === 0) prog(2, bi / Math.max(1, buildings.length), `Beregner hushøyder (${bi} av ${buildings.length})`);
     const poly = bd.poly; let cnt = 0;
@@ -282,9 +287,12 @@ async function build({ lat, lon, shape, name }) {
       const s = vals.subarray(0, cnt).sort(); top = s[Math.min(cnt - 1, Math.floor(0.8 * (cnt - 1)))]; h = top - zmax;
       if (h < 2.2) { h = null; top = null; } else fromLidar = true;
     }
-    if (h == null) h = bd.hTag ?? 6.5;
+    if (h == null) h = bd.hTag ?? guessH(bd);
     h = clamp(h, 2.4, 45); if (top == null) top = zmax + h;
     outB.push({ id: bd.id, p: poly, h: Math.round(h * 10) / 10, zb: Math.round(Math.min(...zs) * 10) / 10, zt: Math.round(zmax * 10) / 10, top: Math.round(top * 10) / 10, t: 'yes', c: PAL[bd.id % PAL.length], src: fromLidar ? 'lidar' : 'tag/guess' });
+    // takform: laserpunktene inne i hver del av huset avgjør om taket er flatt, saltak eller pulttak
+    const hb = outB[outB.length - 1];
+    hb.r = roofParts(hb, dom && fromLidar ? part => { const s = []; fillPoly(part, X0 + r / 2, Y0 + r / 2, r, W, H, (i, j) => { if (s.length < 6000) s.push(X0 + (j + 0.5) * r, Y0 + (i + 0.5) * r, dom[i * W + j]); }); return s; } : null);
   });
   prog(2, 1, `${outB.length} hus`);
 
@@ -366,7 +374,7 @@ async function build({ lat, lon, shape, name }) {
   const TZ = new Uint16Array(nx * ny); for (let k = 0; k < TZ.length; k++) TZ[k] = clamp(Math.round((zg[k] - zmin) * 10), 0, 65535);
   timing.process = performance.now() - T2; timing.total = performance.now() - T0;
   const world = {
-    origin: { lat, lon, z: Math.round(terrainAt(0, 0) * 10) / 10, name }, lidar, gen: GEN_VERSION, bound,
+    origin: { lat, lon, z: Math.round(terrainAt(0, 0) * 10) / 10, name }, lidar, lidarErr, gen: GEN_VERSION, bound,
     terrain: { x0: X0, y0: Y0, x1: X1, y1: Y1, cell: CELL, nx, ny, zmin },
     buildings: outB, roads, trees, areas,
   };

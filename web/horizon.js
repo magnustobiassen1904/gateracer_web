@@ -22,11 +22,11 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 // Tregrensa synker nordover (ca. 1050 m på Østlandet, ca. 300 m i Finnmark).
 export function natureColor(h, slope, lat, out, jitter = 0) {
   const tree = 1050 - (lat - 60) * 85, snow = tree + 700;
-  let r = 66, g = 104, b = 58;                                                  // skog
+  let r = 58, g = 78, b = 44;                                                  // skog
   const low = sstep(160, 40, h) * sstep(0.09, 0.03, slope);                     // flatt lavland: jorder og eng
-  r += (118 - r) * low; g += (158 - g) * low; b += (86 - b) * low;
+  r += (112 - r) * low; g += (126 - g) * low; b += (66 - b) * low;
   const alp = sstep(tree - 80, tree + 80, h);                                   // over tregrensa: lyng og gras
-  r += (128 - r) * alp; g += (138 - g) * alp; b += (96 - b) * alp;
+  r += (122 - r) * alp; g += (120 - g) * alp; b += (84 - b) * alp;
   const rock = clamp(sstep(0.55, 0.95, slope) + alp * sstep(tree + 250, snow, h) * 0.6, 0, 1);
   r += (128 - r) * rock; g += (124 - g) * rock; b += (118 - b) * rock;
   const sn = sstep(snow - 120, snow + 150, h) * sstep(1.0, 0.6, slope);        // snø på toppene, ikke i bratte vegger
@@ -68,7 +68,7 @@ async function fetchMosaic(z, lat0, lon0, latR, lonR, signal) {
 }
 
 // bygger horisonten for valgt sikt. world/T gir det detaljerte kartet; terrainZ brukes for å skjøte mot det.
-export async function buildHorizon({ world, T, terrainZ, originUTM, distId, mobile, signal }) {
+export async function buildHorizon({ world, T, terrainZ, originUTM, distId, mobile, signal, material }) {
   const lv = LEVELS.filter(L => ORDER.indexOf(distId) >= ORDER.indexOf(L.from));
   if (!lv.length) return null;
   const lat0 = world.origin.lat, lon0 = world.origin.lon;
@@ -88,13 +88,13 @@ export async function buildHorizon({ world, T, terrainZ, originUTM, distId, mobi
   }
   off = cnt ? clamp(off / cnt, -25, 25) : 0;
   const group = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mat = material;
   const col = [0, 0, 0];
   for (let li = 0; li < lv.length; li++) {
     const L = lv[li], step = L.step * (mobile ? 1.6 : 1), at = mosaics[L.z];
     const inner = li === 0 ? null : lv[li - 1].R;
     const n = Math.ceil(L.R / step) * 2 + 1, half = (n - 1) / 2;
-    const pos = new Float32Array(n * n * 3), cl = new Float32Array(n * n * 3), hs = new Float32Array(n * n), wat = new Uint8Array(n * n);
+    const pos = new Float32Array(n * n * 3), cl = new Float32Array(n * n * 3), am = new Uint8Array(n * n * 4), hs = new Float32Array(n * n), wat = new Uint8Array(n * n);
     for (let a = 0; a < n; a++) {
       for (let b = 0; b < n; b++) {
         const x = (b - half) * step, y = (a - half) * step, k = a * n + b;
@@ -114,11 +114,12 @@ export async function buildHorizon({ world, T, terrainZ, originUTM, distId, mobi
     }
     for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
       const k = a * n + b;
-      if (wat[k]) { cl.set([64 / 255, 118 / 255, 170 / 255], k * 3); continue; }
+      if (wat[k]) { am[k * 4] = 255; cl.set([0.02, 0.05, 0.06], k * 3); continue; }
+      am[k * 4 + 1] = 140;
       const ka = clamp(a + 1, 0, n - 1) * n + b, kb = clamp(a - 1, 0, n - 1) * n + b, kc = a * n + clamp(b + 1, 0, n - 1), kd = a * n + clamp(b - 1, 0, n - 1);
       const slope = Math.hypot(hs[ka] - hs[kb], hs[kc] - hs[kd]) / (2 * step);
-      natureColor(hs[k], slope, lat0, col, (((a * 7 + b * 13) % 10) - 5) * 0.012);
-      cl.set(col, k * 3);
+      natureColor(hs[k], slope, lat0, col);
+      cl.set(col.map(v => v ** 2.2), k * 3);
     }
     const idx = [];
     for (let a = 0; a < n - 1; a++) for (let b = 0; b < n - 1; b++) {
@@ -129,7 +130,7 @@ export async function buildHorizon({ world, T, terrainZ, originUTM, distId, mobi
       idx.push(p0, p1, p2, p1, p3, p2);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(am, 4, true));
     g.setIndex(n * n > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = false; m.frustumCulled = false; group.add(m);
   }
